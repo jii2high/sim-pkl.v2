@@ -1,0 +1,26 @@
+<?php
+
+namespace Database\Factories;
+
+use App\Models\AcademicYear;
+use App\Models\LetterNumberSequence;
+use Illuminate\Database\Eloquent\Factories\Factory;
+
+/**
+ * @extends Factory<LetterNumberSequence>
+ */
+class LetterNumberSequenceFactory extends Factory
+{
+    /**
+     * Define the model's default state.
+     *
+     * @return array<string, mixed>
+     */
+    public function definition(): array
+    {
+        return [
+            'academic_year_id' => AcademicYear::factory(),
+            'last_number' => 0,
+        ];
+    }
+}
