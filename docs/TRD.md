@@ -286,6 +286,7 @@ sim-pkl/
 │   ├── public.php                       # landing, faq, /verifikasi/{token}
 │   ├── auth.php                         # /masuk, /keluar, /atur-password, /lupa-password, /reset-password/{token}, /sesi/*
 │   ├── profile.php                      # /profil, /profil/password (auth)
+│   ├── settings.php                     # /pengaturan, /pengaturan/ttd-kepsek, /pengaturan/nomor-surat (Hubin)
 │   ├── internal.php                     # area per peran, dilindungi auth + ActiveRole
 │   ├── external.php                     # /e/{token}, dilindungi ExternalAccess
 │   └── console.php                      # jadwal scheduler (§13.3)
