@@ -130,3 +130,7 @@ export default function Notifications({ notifications, unread }: Props) {
         </>
     );
 }
+
+Notifications.layout = {
+    breadcrumbs: [{ title: copy.notifications.title, href: '/notifikasi' }],
+};

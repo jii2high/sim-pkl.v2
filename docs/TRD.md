@@ -781,6 +781,8 @@ Pilihan library, komponen, token, font, dan gerak ada di `DESIGN.md`. Bagian ini
 
 `eslint-plugin-jsx-a11y`; tes axe (`@axe-core/playwright`) pada halaman utama tiap peran di viewport 360px; linter token DESIGN (`npx @google/design.md lint`) dan kontras dijalankan di CI; `lang="id"`.
 
+**Ditunda (M1):** harness Playwright + axe belum dipasang. Verifikasi gerbang M1 memakai REA screen capture 360px/1280px dan pemeriksaan browser manual; `tests/Browser/RoleMenuTest.php` sementara digantikan tes Pest properti menu (`tests/Feature/Notifications/RoleMenuTest.php`). Harness browser masuk bersama halaman peran yang nyata di M2, sebelum alur kritis pertama diuji end-to-end.
+
 ---
 
 ## 17. Keamanan dan Privasi

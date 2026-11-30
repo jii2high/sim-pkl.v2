@@ -1,4 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
+import { useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -51,6 +52,8 @@ export default function Settings({
     signature,
     counter,
 }: Props) {
+    const [scanName, setScanName] = useState<string | null>(null);
+
     return (
         <>
             <Head title={copy.nav.pengaturan} />
@@ -230,7 +233,26 @@ export default function Settings({
                                         type="file"
                                         accept="image/png,image/jpeg"
                                         required
+                                        className="peer sr-only"
+                                        onChange={(event) =>
+                                            setScanName(
+                                                event.target.files?.[0]?.name ??
+                                                    null,
+                                            )
+                                        }
                                     />
+                                    <div className="flex flex-wrap items-center gap-3">
+                                        <Label
+                                            htmlFor="signature"
+                                            className="inline-flex min-h-touch cursor-pointer items-center rounded-md border border-input bg-background px-4 text-label-md shadow-xs peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring hover:bg-accent"
+                                        >
+                                            Pilih berkas
+                                        </Label>
+                                        <span className="text-body-sm text-muted-foreground">
+                                            {scanName ??
+                                                'Belum ada berkas dipilih.'}
+                                        </span>
+                                    </div>
                                     <InputError message={errors.signature} />
                                 </div>
 
