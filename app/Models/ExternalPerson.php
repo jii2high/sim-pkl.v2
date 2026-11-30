@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * @property int $id
@@ -37,6 +38,29 @@ class ExternalPerson extends Model
             'email_verified_at' => 'datetime',
             'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * One external person per email, case-insensitive; the same person can sign
+     * for more than one company without a duplicate identity row.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (ExternalPerson $person): void {
+            $email = Str::lower(trim((string) $person->email));
+            $person->email = $email;
+            $person->email_normalized = $email;
+            $person->full_name = trim($person->full_name);
+            $person->organization = self::nullable($person->organization);
+            $person->phone = self::nullable($person->phone);
+        });
+    }
+
+    private static function nullable(?string $value): ?string
+    {
+        $value = trim((string) $value);
+
+        return $value === '' ? null : $value;
     }
 
     /**

@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * @property int $id
@@ -45,6 +46,64 @@ class Company extends Model
             'is_active' => 'boolean',
             'merged_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Keep the normalized columns in sync with the display columns (BR-54).
+     * The unique keys live on the normalized values, so a casing or trailing
+     * slash difference is caught by the database, not only the form.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Company $company): void {
+            $company->email = self::normalizeEmail($company->email);
+            $company->email_normalized = $company->email;
+            $company->website = self::nullableTrim($company->website);
+            $company->website_normalized = self::normalizeWebsite($company->website);
+            $company->phone = self::nullableTrim($company->phone);
+            $company->phone_normalized = self::normalizePhone($company->phone);
+        });
+    }
+
+    private static function nullableTrim(?string $value): ?string
+    {
+        $value = trim((string) $value);
+
+        return $value === '' ? null : $value;
+    }
+
+    public static function normalizeEmail(?string $value): ?string
+    {
+        $value = self::nullableTrim($value);
+
+        return $value === null ? null : Str::lower($value);
+    }
+
+    public static function normalizeWebsite(?string $value): ?string
+    {
+        $value = self::normalizeEmail($value);
+
+        if ($value === null) {
+            return null;
+        }
+
+        $value = preg_replace('#^https?://#', '', $value) ?? $value;
+        $value = preg_replace('#^www\.#', '', $value) ?? $value;
+
+        return rtrim($value, '/');
+    }
+
+    public static function normalizePhone(?string $value): ?string
+    {
+        $value = self::nullableTrim($value);
+
+        if ($value === null) {
+            return null;
+        }
+
+        $digits = preg_replace('/\D+/', '', $value);
+
+        return $digits === '' ? null : $digits;
     }
 
     /**

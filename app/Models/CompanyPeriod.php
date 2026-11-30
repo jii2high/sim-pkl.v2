@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Settings\SettingsRepository;
 use Database\Factories\CompanyPeriodFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -34,6 +35,15 @@ class CompanyPeriod extends Model
             'quota_override' => 'integer',
             'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * Kuota efektif (BR-02, M2.3-3): override Hubin bila ada, selain itu
+     * `settings.quota_default`. Dibaca saat dipakai, bukan disalin.
+     */
+    public function effectiveQuota(): int
+    {
+        return $this->quota_override ?? app(SettingsRepository::class)->int('quota_default');
     }
 
     /**
