@@ -14,7 +14,7 @@ return [
     |
     */
 
-    'current' => 1,
+    'current' => 2,
 
     'total' => 67,
 
