@@ -1,3 +1,11 @@
+export type RoleKey =
+    | 'siswa'
+    | 'wali_kelas'
+    | 'guru_pembimbing'
+    | 'kaprog'
+    | 'hubin'
+    | 'kepala_sekolah';
+
 export type User = {
     id: number;
     name: string;
@@ -12,6 +20,9 @@ export type User = {
 
 export type Auth = {
     user: User;
+    /** Roles the account holds; the active one may be switched. */
+    roles: RoleKey[];
+    activeRole: RoleKey | null;
 };
 
 export type Passkey = {

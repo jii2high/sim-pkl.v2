@@ -25,7 +25,13 @@ export function Breadcrumbs({
 
                             return (
                                 <Fragment key={index}>
-                                    <BreadcrumbItem>
+                                    <BreadcrumbItem
+                                        className={
+                                            index < breadcrumbs.length - 2
+                                                ? 'hidden sm:flex'
+                                                : undefined
+                                        }
+                                    >
                                         {isLast ? (
                                             <BreadcrumbPage>
                                                 {item.title}

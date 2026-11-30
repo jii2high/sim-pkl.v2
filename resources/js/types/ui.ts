@@ -6,6 +6,8 @@ export type AppLayoutProps = {
     breadcrumbs?: BreadcrumbItem[];
 };
 
+export type InternalLayoutProps = AppLayoutProps;
+
 export type AppVariant = 'header' | 'sidebar';
 
 export type FlashToast = {
