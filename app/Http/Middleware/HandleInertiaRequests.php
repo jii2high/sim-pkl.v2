@@ -43,6 +43,11 @@ class HandleInertiaRequests extends Middleware
                 'roles' => $request->user()?->getRoleNames()->all() ?? [],
                 'activeRole' => $request->session()->get('active_role'),
             ],
+            // The client warns 60 seconds before this instant and can call
+            // POST /sesi/perpanjang to push it forward (BR-64, AC-49).
+            'session' => [
+                'expiresAt' => now()->addMinutes((int) config('session.lifetime'))->getTimestampMs(),
+            ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

@@ -2,61 +2,65 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Actions\Auth\UpdatePassword;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Settings\ProfileDeleteRequest;
-use App\Http\Requests\Settings\ProfileUpdateRequest;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * Profile screen (DESIGN -> Profil): personal data, password change, and the
+ * "logout everywhere" action. Email is school-issued and read-only.
+ */
 class ProfileController extends Controller
 {
-    /**
-     * Show the user's profile settings page.
-     */
     public function edit(Request $request): Response
     {
+        /** @var User $user */
+        $user = $request->user();
+
         return Inertia::render('settings/profile', [
-            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
-            'status' => $request->session()->get('status'),
+            'passwordRules' => Password::defaults()->toPasswordRulesString(),
+            'activeRole' => $request->session()->get('active_role'),
         ]);
     }
 
-    /**
-     * Update the user's profile information.
-     */
-    public function update(ProfileUpdateRequest $request): RedirectResponse
+    public function update(Request $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+        ]);
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
-        }
+        $request->user()?->update($data);
 
-        $request->user()->save();
-
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Profile updated.')]);
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Data diri berhasil disimpan.',
+        ]);
 
         return to_route('profile.edit');
     }
 
-    /**
-     * Delete the user's profile.
-     */
-    public function destroy(ProfileDeleteRequest $request): RedirectResponse
+    public function updatePassword(Request $request, UpdatePassword $updatePassword): RedirectResponse
     {
+        $data = $request->validate([
+            'current_password' => ['required', 'string', 'current_password'],
+            'password' => ['required', 'string', Password::defaults(), 'confirmed'],
+        ]);
+
+        /** @var User $user */
         $user = $request->user();
 
-        Auth::logout();
+        $updatePassword($user, $data['password'], $request->session()->getId());
 
-        $user->delete();
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Password berhasil diubah. Perangkat lain sudah dikeluarkan.',
+        ]);
 
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return redirect('/');
+        return back();
     }
 }

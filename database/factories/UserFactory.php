@@ -26,35 +26,30 @@ class UserFactory extends Factory
     {
         return [
             'name' => fake()->name(),
-            'email' => fake()->unique()->safeEmail(),
+            'email' => fake()->unique()->userName().'@'.User::SCHOOL_EMAIL_DOMAIN,
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
-            'two_factor_secret' => null,
-            'two_factor_recovery_codes' => null,
-            'two_factor_confirmed_at' => null,
         ];
     }
 
     /**
-     * Indicate that the model's email address should be unverified.
+     * An account created without a password, activated by email link (BR-52).
      */
-    public function unverified(): static
+    public function pendingActivation(): static
     {
         return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
+            'password' => null,
         ]);
     }
 
     /**
-     * Indicate that the model has two-factor authentication configured.
+     * A deactivated account whose sessions must already be gone (BR-66).
      */
-    public function withTwoFactor(): static
+    public function inactive(): static
     {
         return $this->state(fn (array $attributes) => [
-            'two_factor_secret' => encrypt('secret'),
-            'two_factor_recovery_codes' => encrypt(json_encode(['recovery-code-1'])),
-            'two_factor_confirmed_at' => now(),
+            'is_active' => false,
         ]);
     }
 }

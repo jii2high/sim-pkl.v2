@@ -20,6 +20,6 @@ class SwitchActiveRoleController
 
         // Inertia::location() forces a full page load, discarding the previous
         // role's client state (AC-11); plain requests get a normal redirect.
-        return Inertia::location((string) url()->previous(route('dashboard')));
+        return Inertia::location((string) url()->previous(route('beranda')));
     }
 }

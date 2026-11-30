@@ -284,7 +284,8 @@ sim-pkl/
 ├── routes/
 │   ├── web.php                          # akar: memuat berkas di bawah
 │   ├── public.php                       # landing, faq, /verifikasi/{token}
-│   ├── auth.php                         # /masuk, /atur-password, /lupa-password, /sesi/*
+│   ├── auth.php                         # /masuk, /keluar, /atur-password, /lupa-password, /reset-password/{token}, /sesi/*
+│   ├── profile.php                      # /profil, /profil/password (auth)
 │   ├── internal.php                     # area per peran, dilindungi auth + ActiveRole
 │   ├── external.php                     # /e/{token}, dilindungi ExternalAccess
 │   └── console.php                      # jadwal scheduler (§13.3)

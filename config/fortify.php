@@ -73,7 +73,7 @@ return [
     |
     */
 
-    'home' => '/dashboard',
+    'home' => '/beranda',
 
     /*
     |--------------------------------------------------------------------------
@@ -87,6 +87,26 @@ return [
     */
 
     'prefix' => '',
+
+    /*
+    |--------------------------------------------------------------------------
+    | Fortify Route Paths
+    |--------------------------------------------------------------------------
+    |
+    | The application speaks Indonesian in the browser (AGENTS.md). Fortify
+    | reads these paths when it registers its routes, so every auth URL stays
+    | Indonesian without duplicating the controllers.
+    |
+    */
+
+    'paths' => [
+        'login' => '/masuk',
+        'logout' => '/keluar',
+        'password.request' => '/lupa-password',
+        'password.reset' => '/reset-password/{token}',
+        'password.email' => '/lupa-password',
+        'password.update' => '/reset-password',
+    ],
 
     'domain' => null,
 
@@ -116,8 +136,6 @@ return [
 
     'limiters' => [
         'login' => 'login',
-        'two-factor' => 'two-factor',
-        'passkeys' => 'passkeys',
     ],
 
     /*
@@ -161,17 +179,9 @@ return [
     */
 
     'features' => [
-        Features::registration(),
+        // Only the forgot-password flow exists in the PRD. Registration, email
+        // verification, 2FA, and passkeys are intentionally absent (PRD §3).
         Features::resetPasswords(),
-        Features::emailVerification(),
-        Features::twoFactorAuthentication([
-            'confirm' => true,
-            'confirmPassword' => true,
-            // 'window' => 0
-        ]),
-        Features::passkeys([
-            'confirmPassword' => true,
-        ]),
     ],
 
 ];

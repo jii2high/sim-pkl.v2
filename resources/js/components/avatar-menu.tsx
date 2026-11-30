@@ -70,7 +70,12 @@ export function AvatarMenu() {
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild className="min-h-touch">
-                    <Link href={logout()} as="button" className="w-full">
+                    <Link
+                        href={logout.url()}
+                        method="post"
+                        as="button"
+                        className="w-full"
+                    >
                         <LogOut aria-hidden />
                         {copy.actions.keluar}
                     </Link>

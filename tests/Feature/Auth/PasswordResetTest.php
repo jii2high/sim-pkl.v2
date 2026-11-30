@@ -1,95 +1,87 @@
 <?php
 
-namespace Tests\Feature\Auth;
-
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
-use Laravel\Fortify\Features;
-use Tests\TestCase;
+use Illuminate\Support\Facades\Password;
 
-class PasswordResetTest extends TestCase
-{
-    use RefreshDatabase;
+beforeEach(function (): void {
+    Notification::fake();
+});
 
-    protected function setUp(): void
-    {
-        parent::setUp();
+it('answers the same for a known and an unknown email', function () {
+    $user = User::factory()->create();
 
-        $this->skipUnlessFortifyHas(Features::resetPasswords());
-    }
+    $known = $this->post(route('password.email'), ['email' => $user->email]);
+    $unknown = $this->post(route('password.email'), ['email' => 'tidak-ada@smkn1kotabekasi.sch.id']);
 
-    public function test_reset_password_link_screen_can_be_rendered()
-    {
-        $response = $this->get(route('password.request'));
+    $known->assertRedirect()->assertSessionHas('status', __('passwords.sent'));
+    $unknown->assertRedirect()->assertSessionHas('status', __('passwords.sent'));
 
-        $response->assertOk();
-    }
+    Notification::assertSentTo($user, ResetPassword::class);
+    Notification::assertCount(1);
+});
 
-    public function test_reset_password_link_can_be_requested()
-    {
-        Notification::fake();
+it('resets the password and burns the token', function () {
+    $user = User::factory()->create();
+    $token = Password::broker('users')->createToken($user);
 
-        $user = User::factory()->create();
+    $this->get(route('password.reset', ['token' => $token, 'email' => $user->email]))
+        ->assertOk();
 
-        $this->post(route('password.email'), ['email' => $user->email]);
+    $this->post(route('password.update'), [
+        'token' => $token,
+        'email' => $user->email,
+        'password' => 'PasswordBaru123',
+        'password_confirmation' => 'PasswordBaru123',
+    ])->assertRedirect(route('login'));
 
-        Notification::assertSentTo($user, ResetPassword::class);
-    }
+    expect(Hash::check('PasswordBaru123', (string) $user->refresh()->password))->toBeTrue();
+    $this->assertDatabaseMissing('password_reset_tokens', ['email' => $user->email]);
 
-    public function test_reset_password_screen_can_be_rendered()
-    {
-        Notification::fake();
+    $this->post(route('password.update'), [
+        'token' => $token,
+        'email' => $user->email,
+        'password' => 'PasswordBaru123',
+        'password_confirmation' => 'PasswordBaru123',
+    ])->assertSessionHasErrors('email');
+});
 
-        $user = User::factory()->create();
+it('refuses a reset token older than 30 minutes', function () {
+    $user = User::factory()->create();
+    $token = Password::broker('users')->createToken($user);
 
-        $this->post(route('password.email'), ['email' => $user->email]);
+    $this->travel(31)->minutes();
 
-        Notification::assertSentTo($user, ResetPassword::class, function ($notification) {
-            $response = $this->get(route('password.reset', $notification->token));
+    $this->post(route('password.update'), [
+        'token' => $token,
+        'email' => $user->email,
+        'password' => 'PasswordBaru123',
+        'password_confirmation' => 'PasswordBaru123',
+    ])->assertSessionHasErrors('email');
+});
 
-            $response->assertOk();
+it('enforces the password policy on reset', function () {
+    $user = User::factory()->create();
+    $token = Password::broker('users')->createToken($user);
 
-            return true;
-        });
-    }
+    $this->post(route('password.update'), [
+        'token' => $token,
+        'email' => $user->email,
+        'password' => 'pendek',
+        'password_confirmation' => 'pendek',
+    ])->assertSessionHasErrors('password');
+});
 
-    public function test_password_can_be_reset_with_valid_token()
-    {
-        Notification::fake();
+it('does not write the reset link to the log outside local with the log mailer', function () {
+    config(['mail.default' => 'log']);
 
-        $user = User::factory()->create();
+    $user = User::factory()->create();
+    $this->post(route('password.email'), ['email' => $user->email])
+        ->assertSessionHas('status', __('passwords.sent'));
 
-        $this->post(route('password.email'), ['email' => $user->email]);
-
-        Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user) {
-            $response = $this->post(route('password.update'), [
-                'token' => $notification->token,
-                'email' => $user->email,
-                'password' => 'password',
-                'password_confirmation' => 'password',
-            ]);
-
-            $response
-                ->assertSessionHasNoErrors()
-                ->assertRedirect(route('login'));
-
-            return true;
-        });
-    }
-
-    public function test_password_cannot_be_reset_with_invalid_token(): void
-    {
-        $user = User::factory()->create();
-
-        $response = $this->post(route('password.update'), [
-            'token' => 'invalid-token',
-            'email' => $user->email,
-            'password' => 'newpassword123',
-            'password_confirmation' => 'newpassword123',
-        ]);
-
-        $response->assertSessionHasErrors('email');
-    }
-}
+    Notification::assertNothingSent();
+    expect(DB::table('password_reset_tokens')->count())->toBe(0);
+});

@@ -3,10 +3,10 @@ import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
 import AuthLayout from '@/layouts/auth-layout';
+import ErrorLayout from '@/layouts/error-layout';
 import ExternalLayout from '@/layouts/external-layout';
 import InternalLayout from '@/layouts/internal-layout';
 import PublicLayout from '@/layouts/public-layout';
-import SettingsLayout from '@/layouts/settings/layout';
 
 const appName = import.meta.env.VITE_APP_NAME || 'SIM PKL';
 
@@ -18,10 +18,10 @@ void createInertiaApp({
                 return PublicLayout;
             case name.startsWith('auth/'):
                 return AuthLayout;
+            case name.startsWith('errors/'):
+                return ErrorLayout;
             case name.startsWith('portal/'):
                 return ExternalLayout;
-            case name.startsWith('settings/'):
-                return [InternalLayout, SettingsLayout];
             default:
                 return InternalLayout;
         }

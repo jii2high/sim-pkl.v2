@@ -16,7 +16,9 @@ return [
     */
 
     'ssr' => [
-        'enabled' => true,
+        // No SSR in this project (KT-08). Leaving this on would make every
+        // response try to reach a renderer that is never running.
+        'enabled' => false,
         'url' => 'http://127.0.0.1:13714',
         // 'bundle' => base_path('bootstrap/ssr/ssr.mjs'),
 
@@ -65,6 +67,20 @@ return [
 
         'ensure_pages_exist' => true,
 
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | History Encryption
+    |--------------------------------------------------------------------------
+    |
+    | Encrypting the browser history means a signed-out user pressing Back
+    | cannot read the state of an authenticated page (BR-63, AC-48).
+    |
+    */
+
+    'history' => [
+        'encrypt' => true,
     ],
 
 ];

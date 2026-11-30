@@ -93,10 +93,21 @@ return [
     */
 
     'passwords' => [
+        // Forgot-password link (BR-52): 30 minutes.
         'users' => [
             'provider' => 'users',
             'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
-            'expire' => 60,
+            'expire' => 30,
+            'throttle' => 60,
+        ],
+
+        // Set-password link for accounts created without a password (BR-52):
+        // 24 hours, stored apart so the longer lifetime cannot leak into the
+        // reset broker.
+        'activation' => [
+            'provider' => 'users',
+            'table' => 'password_activation_tokens',
+            'expire' => 1440,
             'throttle' => 60,
         ],
     ],
