@@ -13,6 +13,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -55,6 +56,12 @@ class AppServiceProvider extends ServiceProvider
         );
 
         Model::shouldBeStrict(! app()->isProduction());
+
+        // Inertia props are already JSON page data, so a resource collection
+        // must arrive as a plain array (`majors.map`), not `{ data: [...] }`.
+        // Paginated resource collections still get data/links/meta because the
+        // paginator adds them explicitly.
+        JsonResource::withoutWrapping();
 
         // BR-52: minimum 10 characters with upper case, lower case, and a
         // number. Breach checks are intentionally not used.

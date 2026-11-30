@@ -5,8 +5,6 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Files\FileController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
-
 require __DIR__.'/auth.php';
 
 Route::middleware(['auth'])->post('peran-aktif', SwitchActiveRoleController::class)->name('active-role.update');
@@ -19,3 +17,5 @@ Route::middleware(['auth'])->get('berkas/{file:uuid}', FileController::class)->n
 require __DIR__.'/profile.php';
 require __DIR__.'/notifications.php';
 require __DIR__.'/settings.php';
+require __DIR__.'/internal.php';
+require __DIR__.'/public.php';

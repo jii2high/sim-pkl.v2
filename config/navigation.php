@@ -50,7 +50,7 @@ return [
             ['title' => 'Tahun Ajaran', 'href' => '/tahun-ajaran', 'icon' => 'graduation-cap'],
             ['title' => 'Persuratan', 'href' => '/persuratan', 'icon' => 'file-text'],
             ['title' => 'Tindak Lanjut', 'href' => '/tindak-lanjut', 'icon' => 'shield-check'],
-            ['title' => 'FAQ', 'href' => '/faq', 'icon' => 'messages-square'],
+            ['title' => 'FAQ', 'href' => '/kelola-faq', 'icon' => 'messages-square'],
             ['title' => 'Laporan', 'href' => '/laporan', 'icon' => 'clipboard-check'],
             ['title' => 'Pengaturan', 'href' => '/pengaturan', 'icon' => 'settings'],
         ],

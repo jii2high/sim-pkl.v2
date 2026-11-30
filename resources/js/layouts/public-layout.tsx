@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import type { PropsWithChildren } from 'react';
 import { copy } from '@/copy';
 import { home, login } from '@/routes';
+import { index as faqIndex } from '@/routes/faq';
 import { Button } from '@/components/ui/button';
 
 /**
@@ -34,9 +35,14 @@ export default function PublicLayout({ children }: PropsWithChildren) {
                         </span>
                     </Link>
 
-                    <Button asChild className="min-h-touch">
-                        <Link href={login()}>{copy.actions.masuk}</Link>
-                    </Button>
+                    <div className="flex items-center gap-2">
+                        <Button variant="ghost" asChild className="min-h-touch">
+                            <Link href={faqIndex()}>FAQ</Link>
+                        </Button>
+                        <Button asChild className="min-h-touch">
+                            <Link href={login()}>{copy.actions.masuk}</Link>
+                        </Button>
+                    </div>
                 </div>
             </header>
 

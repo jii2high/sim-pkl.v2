@@ -103,7 +103,7 @@ it('M1.6-3: shares the DESIGN menu and bottom bar per role', function (
             ['Tahun Ajaran', '/tahun-ajaran', 'graduation-cap'],
             ['Persuratan', '/persuratan', 'file-text'],
             ['Tindak Lanjut', '/tindak-lanjut', 'shield-check'],
-            ['FAQ', '/faq', 'messages-square'],
+            ['FAQ', '/kelola-faq', 'messages-square'],
             ['Laporan', '/laporan', 'clipboard-check'],
             ['Pengaturan', '/pengaturan', 'settings'],
         ]),
