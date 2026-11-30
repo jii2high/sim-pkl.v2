@@ -62,6 +62,23 @@ export const copy = {
         dashboardDescription:
             'Tugas yang menunggu akan muncul di sini setelah fitur modulnya tersedia.',
     },
+    notifications: {
+        title: 'Notifikasi',
+        description: 'Pemberitahuan terbaru untuk peran aktif kamu.',
+        unread: 'belum dibaca',
+        emptyTitle: 'Belum ada notifikasi',
+        emptyDescription:
+            'Pemberitahuan akan muncul di sini saat ada perubahan pada data kamu.',
+        viewAll: 'Lihat semua notifikasi',
+        older: 'Sebelumnya',
+        newer: 'Berikutnya',
+    },
+    session: {
+        title: 'Sesi akan berakhir',
+        description:
+            'Sesi kamu berakhir dalam 60 detik karena tidak ada aktivitas. Pilih perpanjang untuk tetap masuk.',
+        extend: 'Perpanjang sesi',
+    },
 } as const;
 
 export type Copy = typeof copy;

@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\User;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\URL;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\URL;
  * (BR-52). The link points at the activation broker, not the 30-minute reset
  * broker, so it stays valid for 24 hours.
  */
-class ActivationLink extends Notification
+class ActivationLink extends Notification implements ShouldQueue
 {
     use Queueable;
 

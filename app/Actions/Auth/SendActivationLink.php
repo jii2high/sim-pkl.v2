@@ -31,7 +31,9 @@ final class SendActivationLink
             return false;
         }
 
-        $user->notify(new ActivationLink($token));
+        $user->notify(
+            (new ActivationLink($token))->onQueue('critical'),
+        );
 
         return true;
     }

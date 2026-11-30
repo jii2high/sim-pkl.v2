@@ -4,6 +4,7 @@ import { AppContent } from '@/components/app-content';
 import { AppShell } from '@/components/app-shell';
 import { AppSidebar } from '@/components/app-sidebar';
 import { AppTopbar } from '@/components/app-topbar';
+import { SessionExpiryModal } from '@/components/session-expiry-modal';
 import { copy } from '@/copy';
 import { cn } from '@/lib/utils';
 import type { InternalLayoutProps } from '@/types';
@@ -46,6 +47,8 @@ export default function InternalLayout({
             </AppContent>
 
             <BottomNav />
+
+            <SessionExpiryModal />
         </AppShell>
     );
 }

@@ -10,11 +10,9 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { menus } from '@/lib/navigation';
 
 export function AppSidebar() {
-    const { auth } = usePage().props;
-    const items = auth.activeRole ? menus[auth.activeRole].items : [];
+    const { navigation } = usePage().props;
 
     return (
         <Sidebar collapsible="icon" variant="inset">
@@ -33,7 +31,7 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={items} />
+                <NavMain items={navigation.items} />
             </SidebarContent>
         </Sidebar>
     );

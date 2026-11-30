@@ -17,4 +17,5 @@ Route::middleware(['auth', 'active_role'])->get('beranda', DashboardController::
 Route::middleware(['auth'])->get('berkas/{file:uuid}', FileController::class)->name('files.show');
 
 require __DIR__.'/profile.php';
+require __DIR__.'/notifications.php';
 require __DIR__.'/settings.php';

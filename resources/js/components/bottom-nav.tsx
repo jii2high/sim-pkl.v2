@@ -1,7 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { copy } from '@/copy';
 import { useCurrentUrl } from '@/hooks/use-current-url';
-import { bottomNav } from '@/lib/navigation';
+import { navIcon } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 
 /**
@@ -9,11 +9,11 @@ import { cn } from '@/lib/utils';
  * every menu behind the burger; hidden from lg upward where the sidebar shows.
  */
 export function BottomNav() {
-    const { auth } = usePage().props;
+    const { navigation } = usePage().props;
     const { isCurrentUrl } = useCurrentUrl();
-    const items = auth.activeRole ? bottomNav[auth.activeRole] : undefined;
+    const items = navigation.bottom;
 
-    if (!items || items.length === 0) {
+    if (items.length === 0) {
         return null;
     }
 
@@ -25,6 +25,7 @@ export function BottomNav() {
             <ul className="mx-auto grid max-w-md grid-cols-4">
                 {items.map((item) => {
                     const active = isCurrentUrl(item.href, undefined, true);
+                    const Icon = navIcon(item.icon);
 
                     return (
                         <li key={item.title}>
@@ -38,8 +39,8 @@ export function BottomNav() {
                                         : 'text-muted-foreground hover:text-foreground',
                                 )}
                             >
-                                {item.icon && (
-                                    <item.icon className="size-5" aria-hidden />
+                                {Icon && (
+                                    <Icon className="size-5" aria-hidden />
                                 )}
                                 <span>{item.title}</span>
                             </Link>

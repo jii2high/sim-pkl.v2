@@ -115,4 +115,20 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Development Routing and Throttle
+    |--------------------------------------------------------------------------
+    |
+    | Every email is redirected to one mailbox in local, testing, and staging,
+    | with the original recipients in the subject prefix and X-Original-To
+    | header (TRD 12.2). Production refuses to boot while this is filled.
+    |
+    */
+
+    'dev_recipient' => env('MAIL_DEV_RECIPIENT'),
+
+    // Emails per minute on the `mail` queue before RateLimited releases back.
+    'rate_limit' => (int) env('MAIL_RATE_LIMIT', 60),
+
 ];

@@ -286,6 +286,7 @@ sim-pkl/
 │   ├── public.php                       # landing, faq, /verifikasi/{token}
 │   ├── auth.php                         # /masuk, /keluar, /atur-password, /lupa-password, /reset-password/{token}, /sesi/*
 │   ├── profile.php                      # /profil, /profil/password (auth)
+│   ├── notifications.php                # /notifikasi, /notifikasi/baca-semua, /notifikasi/{id}/baca (auth)
 │   ├── settings.php                     # /pengaturan, /pengaturan/ttd-kepsek, /pengaturan/nomor-surat (Hubin)
 │   ├── internal.php                     # area per peran, dilindungi auth + ActiveRole
 │   ├── external.php                     # /e/{token}, dilindungi ExternalAccess
@@ -451,7 +452,7 @@ Driver `database` (KT-07).
 
 **Batas tidak aktif** (BR-64, KT-28): `SESSION_LIFETIME=60` (menit) [ASUMSI]. Lifetime bawaan Laravel adalah batas tidak aktif (dihitung dari `last_activity` yang diperbarui tiap request), sehingga tidak diperlukan middleware penegak tersendiri dan tidak ada batas maksimum. Satu nilai berlaku untuk semua peran internal; mengubahnya berarti mengubah `.env`. Setiap request internal adalah request aktif; tidak ada polling atau request latar yang memperpanjang sesi.
 
-**Peringatan sebelum habis.** Inertia membagikan `session.expiresAt` (`now + lifetime` pada tiap respons). Klien menampilkan peringatan 60 detik sebelumnya; "Tetap masuk" memanggil `POST /sesi/perpanjang` (request aktif). Setelah habis, permintaan berikutnya mendapat 401/redirect ke login dengan tautan kembali ke halaman semula (AC-49). Isian yang belum disimpan tidak hilang karena halaman tidak di-reload otomatis (§16.2).
+**Peringatan sebelum habis.** Inertia membagikan `session.expiresAt` (`now + lifetime` pada tiap respons). Klien menampilkan peringatan 60 detik sebelumnya; "Tetap masuk" memanggil `POST /sesi/perpanjang` (request aktif). Endpoint itu membalas `204` tanpa payload Inertia; klien lalu memuat ulang sebagian `session` (dan `notifications`) lewat partial reload sehingga batas baru terbaca tanpa memuat ulang halaman. Setelah habis, permintaan berikutnya mendapat 401/redirect ke login dengan tautan kembali ke halaman semula (AC-49). Isian yang belum disimpan tidak hilang karena halaman tidak di-reload otomatis (§16.2).
 
 **Keluar** (BR-63) lewat `SessionRevoker`:
 
@@ -655,22 +656,23 @@ Template surat dan formulir cetak adalah **view Blade di dalam kode** (`resource
 
 ### 12.1 Matriks
 
-PRD §8 diterjemahkan menjadi `config/notifications.php`: kejadian → penerima (resolver), kanal (`A`, `E`), dan waktu. Satu kelas `NotifyEvent` membaca matriks sehingga kanal tidak tersebar di banyak `via()`. Tes data-driven membandingkan konfigurasi dengan tabel PRD.
+PRD §8 diterjemahkan menjadi `config/notifications.php`: kejadian → penerima (penanda audiens PRD), kanal (`A`, `E`), dan waktu. Satu kelas `NotifyEvent` membaca matriks sehingga kanal tidak tersebar di banyak `via()`. Action yang memanggil `NotifyEvent::dispatch()` menyelesaikan audiens menjadi pengguna karena hanya Action yang tahu subjeknya (mis. Kaprog jurusan, Walas kelas). Tes data-driven membandingkan konfigurasi dengan tabel PRD.
 
 - **A (in-app)**: kanal `database`. **E (email)**: `mail`, queue `mail`. Tidak ada push dan tidak ada broadcast.
+- Baris in-app ditulis inline di dalam `afterCommit` (satu `INSERT` per penerima pada tabel berindeks), jadi badge langsung berubah tanpa worker. Antrean `default` disiapkan untuk pekerjaan massal seperti impor siswa.
 - Notifikasi dikirim `afterCommit` (§9.3).
 
 ### 12.2 Email
 
 - **Pengiriman**: SMTP lewat queue `mail` dengan `RateLimited` job middleware (mis. 60 per menit, dapat diatur) supaya batas penyedia tidak terlewati. Email aktivasi hasil impor besar ikut antrean ini dan terkirim bertahap.
-- **Development** (KT-14): `Mail::alwaysTo(config('mail.dev_recipient'))` di `AppServiceProvider` hanya bila `APP_ENV` ∈ {`local`, `testing`, `staging`}. Semua akun seeder/dummy memakai alamat dummy berdomain sekolah (mis. `siswa001@smkn1kotabekasi.sch.id`) sehingga aturan domain tetap lolos, tetapi seluruh email fisik hanya mendarat di satu kotak masuk (`MAIL_DEV_RECIPIENT`). Subjek diberi prefiks `[to: <alamat asli>]` dan header `X-Original-To`. Di produksi pengalihan ini tidak aktif, dan aplikasi menolak boot di `production` bila `MAIL_DEV_RECIPIENT` terisi.
+- **Development** (KT-14): pengalihan dilakukan listener `MessageSending` (setara `Mail::alwaysTo`, tetapi alamat asli masih terbaca saat event) hanya bila `APP_ENV` ∈ {`local`, `testing`, `staging`}. Semua akun seeder/dummy memakai alamat dummy berdomain sekolah (mis. `siswa001@smkn1kotabekasi.sch.id`) sehingga aturan domain tetap lolos, tetapi seluruh email fisik hanya mendarat di satu kotak masuk (`MAIL_DEV_RECIPIENT`). Subjek diberi prefiks `[to: <alamat asli>]` dan header `X-Original-To`. Di produksi pengalihan ini tidak aktif, dan aplikasi menolak boot di `production` bila `MAIL_DEV_RECIPIENT` terisi.
 - **Pre-deploy**: pilih Google Workspace (SMTP relay atau akun aplikasi) atau SMTP sekolah. Syarat: domain pengirim milik sekolah dengan SPF, DKIM, dan DMARC benar (BR-51). Batas kirim harian penyedia dicek terhadap beban puncak.
 - **Kegagalan**: job email yang gagal setelah percobaan ulang masuk `failed_jobs` dan terlihat lewat Pulse dan `queue:failed`; tidak ada pelacakan atau notifikasi kegagalan di dalam aplikasi (PRD v6). Hubin dapat mengirim ulang tautan secara manual.
 - **Konten**: Markdown Mailable dengan terminologi baku DESIGN (§Voice). Tautan eksternal selalu lewat email dan dapat disalin manual (BR-51).
 
 ### 12.3 Badge dan pusat notifikasi
 
-Jumlah notifikasi belum dibaca dan badge tugas dibagikan sebagai properti Inertia lazy yang dihitung pada setiap kunjungan halaman internal (query ber-indeks dan ber-scope peran, §14.2). Tidak ada pembaruan waktu nyata; angka berubah saat pengguna berpindah atau memuat ulang halaman. Daftar notifikasi, tandai dibaca, dan tautan ke objek memakai tabel `notifications` bawaan.
+Jumlah notifikasi belum dibaca dan badge tugas dibagikan sebagai properti Inertia deferred yang dihitung pada setiap kunjungan halaman internal (query ber-indeks dan ber-scope peran, §14.2). Tidak ada pembaruan waktu nyata; angka berubah saat pengguna berpindah atau memuat ulang halaman. Daftar notifikasi, tandai dibaca, dan tautan ke objek memakai tabel `notifications` bawaan.
 
 ---
 
@@ -678,11 +680,11 @@ Jumlah notifikasi belum dibaca dan badge tugas dibagikan sebagai properti Inerti
 
 ### 13.1 Antrean
 
-| Queue      | Isi                                                     | Catatan                                                  |
-| ---------- | ------------------------------------------------------- | -------------------------------------------------------- |
-| `critical` | Email tautan atur/reset password, OTP, tautan eksternal | Prioritas tertinggi; harus terkirim dalam hitungan detik |
-| `default`  | Notifikasi in-app, impor siswa                          |                                                          |
-| `mail`     | Email notifikasi biasa dan aktivasi massal              | `RateLimited` (§12.2)                                    |
+| Queue      | Isi                                                     | Catatan                                                   |
+| ---------- | ------------------------------------------------------- | --------------------------------------------------------- |
+| `critical` | Email tautan atur/reset password, OTP, tautan eksternal | Prioritas tertinggi; harus terkirim dalam hitungan detik  |
+| `default`  | Job massal (impor siswa, ekspor)                        | Notifikasi in-app ditulis inline di `afterCommit` (§12.1) |
+| `mail`     | Email notifikasi biasa dan aktivasi massal              | `RateLimited` (§12.2)                                     |
 
 Satu worker: `queue:work --queue=critical,default,mail --max-time=3600 --tries=3`, di bawah Supervisor dan direstart saat deploy (`queue:restart`). Development memakai driver `database`; pre-deploy Redis (KT-02). Semua job **idempoten** dan memakai `afterCommit`. PDF dan ekspor tidak memakai antrean (KT-26).
 

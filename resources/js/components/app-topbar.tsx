@@ -1,8 +1,6 @@
-import { Link } from '@inertiajs/react';
-import { Bell } from 'lucide-react';
 import { AvatarMenu } from '@/components/avatar-menu';
 import { Breadcrumbs } from '@/components/breadcrumbs';
-import { Button } from '@/components/ui/button';
+import { NotificationPanel } from '@/components/notification-panel';
 import { Separator } from '@/components/ui/separator';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { copy } from '@/copy';
@@ -10,8 +8,7 @@ import type { BreadcrumbItem } from '@/types';
 
 /**
  * 56px topbar: menu trigger, breadcrumb, notification bell, avatar
- * (DESIGN -> Layout, Navigasi). The bell links to the notification page owned
- * by task 1.6B; the unread badge arrives with it.
+ * (DESIGN -> Layout, Navigasi).
  */
 export function AppTopbar({
     breadcrumbs = [],
@@ -30,11 +27,7 @@ export function AppTopbar({
                 <Breadcrumbs breadcrumbs={breadcrumbs} />
             </div>
 
-            <Button variant="ghost" size="icon" className="size-11" asChild>
-                <Link href="/notifikasi" aria-label={copy.actions.notifikasi}>
-                    <Bell className="size-5" aria-hidden />
-                </Link>
-            </Button>
+            <NotificationPanel />
 
             <AvatarMenu />
         </header>
