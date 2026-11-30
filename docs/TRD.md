@@ -426,11 +426,14 @@ Fortify dari starter kit menangani login, lupa/reset password, dan ganti passwor
 
 ```php
 Gate::before(function (User $user, string $ability) {
-    $active = session('active_role');
-    if ($active === null) return false;
-    return Role::from($active)->grants($ability) ? null : false; // null → lanjut ke Policy
+    $role = Role::tryFrom((string) session('active_role'));
+    if ($role === null) return false;
+    if ($role->grants($ability)) return null;                    // null → lanjut ke Policy
+    return in_array($ability, Role::abilities(), true) ? false : null;
 });
 ```
+
+Kemampuan yang **tidak** ada di peta permission (mis. `view` pada sebuah Policy) diteruskan ke Policy; tanpa cabang itu Policy tidak akan pernah bisa memberi izin karena `Gate::before` menolak semuanya lebih dulu.
 
 3. Mengganti peran menghapus data peran sebelumnya dari state klien: setelah ganti, halaman dimuat ulang penuh (bukan navigasi Inertia parsial) dan cache permission sisi klien dibuang (AC-11).
 
