@@ -1,0 +1,83 @@
+name: ci
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: sim_pkl_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_USERNAME: sim_app
+      DB_PASSWORD: app-secret
+      DB_MIGRATE_USERNAME: sim_migrate
+      DB_MIGRATE_PASSWORD: migrate-secret
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          extensions: bcmath, fileinfo, gd, intl, mbstring, pdo_mysql, zip
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Create databases and least-privilege users
+        run: |
+          mysql -h127.0.0.1 -uroot -proot <<'SQL'
+          CREATE DATABASE IF NOT EXISTS sim_pkl CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+          CREATE DATABASE IF NOT EXISTS sim_pkl_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+          CREATE USER IF NOT EXISTS 'sim_migrate'@'%' IDENTIFIED BY 'migrate-secret';
+          CREATE USER IF NOT EXISTS 'sim_app'@'%' IDENTIFIED BY 'app-secret';
+          GRANT ALL PRIVILEGES ON sim_pkl.* TO 'sim_migrate'@'%';
+          GRANT ALL PRIVILEGES ON sim_pkl_test.* TO 'sim_migrate'@'%';
+          GRANT SELECT, INSERT ON sim_pkl.* TO 'sim_app'@'%';
+          GRANT SELECT, INSERT ON sim_pkl_test.* TO 'sim_app'@'%';
+          SQL
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Run the quality gate
+        run: composer ci:check
