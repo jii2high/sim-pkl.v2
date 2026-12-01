@@ -10,6 +10,11 @@ use App\Http\Controllers\Hubin\MasterData\AcademicController;
 use App\Http\Controllers\Hubin\MasterData\CompanyController;
 use App\Http\Controllers\Hubin\MasterData\ExaminerController;
 use App\Http\Controllers\Hubin\MasterData\SignerController;
+use App\Http\Controllers\Kaprog\ApplicationVerificationController;
+use App\Http\Controllers\Shared\ApplicationPageController;
+use App\Http\Controllers\Student\ApplicationController as StudentApplicationController;
+use App\Http\Controllers\Student\CompanySearchController;
+use App\Http\Controllers\Walas\GateController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -118,4 +123,48 @@ Route::middleware(['auth', 'active_role', 'can:content.manage'])->group(function
         ->name('kelola-faq.update');
     Route::delete('kelola-faq/{faq}', [HubinFaqController::class, 'destroy'])
         ->name('kelola-faq.destroy');
+});
+
+// M3 — applications. `/pengajuan` is shared by Siswa and Kaprog; the page
+// controller picks the screen. `pengajuan/perusahaan` must stay above
+// `pengajuan/{application}`, otherwise "perusahaan" binds as an id.
+Route::middleware(['auth', 'active_role'])->group(function (): void {
+    Route::get('pengajuan', ApplicationPageController::class)
+        ->name('applications.index');
+});
+
+Route::middleware(['auth', 'active_role', 'can:application.create'])->group(function (): void {
+    Route::get('pengajuan/perusahaan', CompanySearchController::class)
+        ->name('applications.companies');
+    Route::get('pengajuan/{application}', [StudentApplicationController::class, 'show'])
+        ->name('applications.show');
+    Route::post('pengajuan', [StudentApplicationController::class, 'store'])
+        ->name('applications.store');
+    Route::patch('pengajuan/{application}/revisi', [StudentApplicationController::class, 'revise'])
+        ->name('applications.revise');
+});
+
+Route::middleware(['auth', 'active_role', 'can:application.cancel'])->group(function (): void {
+    Route::patch('pengajuan/{application}/batalkan', [StudentApplicationController::class, 'cancel'])
+        ->name('applications.cancel');
+});
+
+// M3.2 — Kaprog verification and the Walas gate. Approval rows are scoped in
+// the Policy; the route permission only proves the role may verify at all.
+Route::middleware(['auth', 'active_role', 'can:application.verify'])->group(function (): void {
+    Route::patch('pengajuan/{application}/verifikasi', [ApplicationVerificationController::class, 'approve'])
+        ->name('applications.verify.approve');
+    Route::patch('pengajuan/{application}/verifikasi/tolak', [ApplicationVerificationController::class, 'reject'])
+        ->name('applications.verify.reject');
+});
+
+Route::middleware(['auth', 'active_role', 'can:gate.approve'])->group(function (): void {
+    Route::get('gate-ttd', [GateController::class, 'index'])
+        ->name('gate-ttd.index');
+    Route::post('gate-ttd/setujui', [GateController::class, 'approveMany'])
+        ->name('gate-ttd.approve-many');
+    Route::patch('gate-ttd/{application}/setujui', [GateController::class, 'approve'])
+        ->name('gate-ttd.approve');
+    Route::patch('gate-ttd/{application}/tolak', [GateController::class, 'reject'])
+        ->name('gate-ttd.reject');
 });

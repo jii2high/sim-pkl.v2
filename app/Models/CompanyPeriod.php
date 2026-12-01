@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ApplicationStatus;
 use App\Services\Settings\SettingsRepository;
 use Database\Factories\CompanyPeriodFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -44,6 +45,17 @@ class CompanyPeriod extends Model
     public function effectiveQuota(): int
     {
         return $this->quota_override ?? app(SettingsRepository::class)->int('quota_default');
+    }
+
+    /**
+     * Kuota terpakai: pengajuan `sedang_pkl` pada periode ini (BR-02). Kuota
+     * hanya informatif di M3; penegakannya milik M5.
+     */
+    public function filledSeats(): int
+    {
+        return $this->applications()
+            ->where('status', ApplicationStatus::SedangPkl->value)
+            ->count();
     }
 
     /**

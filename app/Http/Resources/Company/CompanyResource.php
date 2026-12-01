@@ -7,16 +7,27 @@ use App\Models\CompanyContact;
 use App\Models\CompanyPeriod;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Str;
 
 /**
  * Company row for the Master Data tab, including the per-year quota and the
  * current signer contacts so the merge dialog can compare relations side by
  * side (BR-54).
  *
+ * `maskContacts` is opt-in so Master Data keeps the real values; the
+ * application screens pass `true` until BR-08 allows the real contact.
+ *
  * @mixin Company
  */
 class CompanyResource extends JsonResource
 {
+    public function __construct(
+        mixed $resource,
+        private readonly bool $maskContacts = false,
+    ) {
+        parent::__construct($resource);
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -29,8 +40,12 @@ class CompanyResource extends JsonResource
             'email' => $this->email,
             'website' => $this->website,
             'phone' => $this->phone,
-            'contact_name' => $this->contact_name,
-            'contact_phone' => $this->contact_phone,
+            'contact_name' => $this->maskContacts
+                ? self::maskName($this->contact_name)
+                : $this->contact_name,
+            'contact_phone' => $this->maskContacts
+                ? self::maskPhone($this->contact_phone)
+                : $this->contact_phone,
             'notes' => $this->notes,
             'is_active' => $this->is_active,
             'merged_into_company_id' => $this->merged_into_company_id,
@@ -62,5 +77,39 @@ class CompanyResource extends JsonResource
                 ->values()
                 ->all(), []),
         ];
+    }
+
+    /**
+     * Keep the first character of each word: "Budi Santoso" → "B*** S******".
+     */
+    public static function maskName(?string $value): ?string
+    {
+        if ($value === null || trim($value) === '') {
+            return $value;
+        }
+
+        $words = preg_split('/\s+/', trim($value)) ?: [];
+
+        return implode(' ', array_map(
+            fn (string $word): string => Str::mask($word, '*', 1),
+            $words,
+        ));
+    }
+
+    /**
+     * Keep the country/operator prefix and the last three digits:
+     * "081234567890" → "0812*****890".
+     */
+    public static function maskPhone(?string $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return $value;
+        }
+
+        if (mb_strlen($value) <= 7) {
+            return str_repeat('*', mb_strlen($value));
+        }
+
+        return Str::mask($value, '*', 4, -3);
     }
 }

@@ -4,8 +4,11 @@ namespace App\Services\Scope;
 
 use App\Enums\Role;
 use App\Models\AcademicStaffAssignment;
+use App\Models\AcademicYear;
+use App\Models\Application;
 use App\Models\Student;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Data-scope seam: the rows the active role may see (TRD §7.2). Lists must pass
@@ -71,15 +74,41 @@ final class VisibleTo
     }
 
     /**
+     * Applications the active role may see (M3). A student sees only their own
+     * rows; Kaprog narrows by major and Walas by classroom for the running year.
+     *
+     * @return Builder<Application>
+     */
+    public function applications(): Builder
+    {
+        $studentId = $this->studentId();
+
+        return match ($this->role) {
+            Role::Siswa => Application::query()->where('student_id', $studentId ?? 0),
+            Role::Kaprog => Application::query()->whereIn('major_id', $this->majorIds()),
+            Role::WaliKelas => Application::query()->whereIn('classroom_id', $this->classroomIds()),
+            default => Application::query()->whereKey(0),
+        };
+    }
+
+    /**
      * @return list<int>
      */
     private function assignmentIds(string $assignmentRole, string $column): array
     {
+        $yearId = AcademicYear::query()->where('is_current', true)->value('id');
+
+        if ($yearId === null) {
+            return [];
+        }
+
         $ids = [];
 
         $rows = AcademicStaffAssignment::query()
             ->where('user_id', $this->user->id)
+            ->where('academic_year_id', (int) $yearId)
             ->where('assignment_role', $assignmentRole)
+            ->whereNull('ended_at')
             ->whereNotNull($column)
             ->pluck($column);
 

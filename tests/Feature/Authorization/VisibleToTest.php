@@ -10,7 +10,7 @@ use App\Models\User;
 use App\Services\Scope\VisibleTo;
 
 it('scopes classrooms by Walas assignment', function () {
-    $year = AcademicYear::factory()->create();
+    $year = AcademicYear::factory()->create(['is_current' => true]);
     $classroom = Classroom::factory()->create(['academic_year_id' => $year->id]);
 
     $user = User::factory()->create();
@@ -27,7 +27,7 @@ it('scopes classrooms by Walas assignment', function () {
 });
 
 it('scopes majors by Kaprog and teacher assignment', function () {
-    $year = AcademicYear::factory()->create();
+    $year = AcademicYear::factory()->create(['is_current' => true]);
     $major = Major::factory()->create();
 
     $user = User::factory()->create();
