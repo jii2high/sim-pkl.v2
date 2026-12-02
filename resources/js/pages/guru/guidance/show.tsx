@@ -4,12 +4,17 @@ import Heading from '@/components/heading';
 import { GuidanceCounter } from '@/components/guidance/guidance-counter';
 import { GuidanceEntryItem } from '@/components/guidance/guidance-entry-item';
 import InputError from '@/components/input-error';
+import { ReportSignActions } from '@/components/report/report-sign-actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { copy } from '@/copy';
 import { feedback, index } from '@/routes/guidance';
+import {
+    approve as approveReport,
+    reject as rejectReport,
+} from '@/routes/report/step1';
 import type { GuidanceEntry, GuidanceSummary } from '@/types/supervision';
 
 type TeacherApplication = {
@@ -83,10 +88,18 @@ export default function GuruGuidanceShow({
     application,
     entries,
     summary,
+    report,
 }: {
     application: TeacherApplication;
     entries: GuidanceEntry[];
     summary: GuidanceSummary;
+    report: {
+        id: number;
+        status: string;
+        current_step: number | null;
+        version_no: number;
+        can_sign_step1: boolean;
+    } | null;
 }) {
     return (
         <>
@@ -164,7 +177,28 @@ export default function GuruGuidanceShow({
                     </p>
                 )}
 
-                <div data-slot="aksi-lanjutan" />
+                <div data-slot="aksi-lanjutan">
+                    {report !== null && report.can_sign_step1 && (
+                        <Card className="gap-3 py-4">
+                            <CardHeader className="px-4">
+                                <CardTitle className="text-base">
+                                    ACC Laporan Final
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-2 px-4">
+                                <p className="text-body-sm text-muted-foreground">
+                                    Laporan final versi {report.version_no}{' '}
+                                    menunggu persetujuanmu sebagai Guru
+                                    Pembimbing.
+                                </p>
+                                <ReportSignActions
+                                    approveUrl={approveReport.url(report.id)}
+                                    rejectUrl={rejectReport.url(report.id)}
+                                />
+                            </CardContent>
+                        </Card>
+                    )}
+                </div>
             </div>
         </>
     );

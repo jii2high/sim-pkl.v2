@@ -6,7 +6,8 @@ use App\Enums\ApplicationStatus;
 use App\Models\Application;
 use App\Models\ApplicationHistory;
 use App\Services\Applications\IntroductionGroupPlacer;
-use App\Services\Applications\SignerUniquenessGuard;
+use App\Services\Signers\ApplicationSignerScope;
+use App\Services\Signers\SignerUniquenessGuard;
 use App\Services\Support\AuditLogger;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,7 @@ final class ApproveByWalas
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly SignerUniquenessGuard $signers,
+        private readonly ApplicationSignerScope $signerScope,
         private readonly IntroductionGroupPlacer $groups,
     ) {}
 
@@ -35,7 +37,7 @@ final class ApproveByWalas
                 abort(409, 'Pengajuan ini tidak menunggu tanda tangan Wali Kelas.');
             }
 
-            $this->signers->assertCanSign($locked, $actor);
+            $this->signers->assertCanSign($this->signerScope, $locked->id, $actor->id);
 
             $locked->forceFill(['status' => ApplicationStatus::MenungguSuratPengantar])->save();
 

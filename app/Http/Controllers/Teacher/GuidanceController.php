@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Teacher;
 
 use App\Actions\Supervision\GiveFeedback;
 use App\Enums\ApplicationStatus;
+use App\Enums\ApprovalStep;
+use App\Enums\ReportStatus;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Supervision\GiveFeedbackRequest;
@@ -81,6 +83,14 @@ class GuidanceController extends Controller
                 'can_mark_final' => $model->status === ApplicationStatus::SedangPkl && $replied >= 4,
                 'final_part_marked_at' => $report?->final_part_marked_at?->toIso8601String(),
             ],
+            'report' => $report instanceof Report ? [
+                'id' => $report->id,
+                'status' => $report->status->value,
+                'current_step' => $report->current_step?->value,
+                'version_no' => (int) $report->versions()->max('version_no'),
+                'can_sign_step1' => $report->status === ReportStatus::DalamPengesahan
+                    && $report->current_step === ApprovalStep::GuruPembimbing,
+            ] : null,
         ]);
     }
 

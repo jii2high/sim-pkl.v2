@@ -1,11 +1,14 @@
 <?php
 
+use App\Http\Controllers\Documents\ApprovalSheetController;
 use App\Http\Controllers\Documents\LetterDownloadController;
 use App\Http\Controllers\Hubin\AcademicYear\AcademicYearController;
 use App\Http\Controllers\Hubin\AcademicYear\ImportController;
 use App\Http\Controllers\Hubin\Account\AccountController;
 use App\Http\Controllers\Hubin\Account\StaffAccountController;
 use App\Http\Controllers\Hubin\Account\StudentAccountController;
+use App\Http\Controllers\Hubin\ExternalLinkController;
+use App\Http\Controllers\Hubin\FallbackController;
 use App\Http\Controllers\Hubin\FaqController as HubinFaqController;
 use App\Http\Controllers\Hubin\IntroductionLetterController;
 use App\Http\Controllers\Hubin\MasterData\AcademicController;
@@ -13,18 +16,24 @@ use App\Http\Controllers\Hubin\MasterData\CompanyController;
 use App\Http\Controllers\Hubin\MasterData\ExaminerController;
 use App\Http\Controllers\Hubin\MasterData\SignerController;
 use App\Http\Controllers\Hubin\PersuratanController;
+use App\Http\Controllers\Hubin\TindakLanjutController;
 use App\Http\Controllers\Kaprog\ApplicationAcceptanceController;
 use App\Http\Controllers\Kaprog\ApplicationVerificationController;
 use App\Http\Controllers\Kaprog\PlottingController;
+use App\Http\Controllers\Kaprog\ReportQueueController as KaprogReportQueueController;
 use App\Http\Controllers\Kaprog\VisitationController;
+use App\Http\Controllers\Principal\SignatureController as PrincipalSignatureController;
 use App\Http\Controllers\Shared\ApplicationPageController;
 use App\Http\Controllers\Shared\AssignmentLetterPageController;
 use App\Http\Controllers\Shared\GuidancePageController;
+use App\Http\Controllers\Shared\ReportPageController;
 use App\Http\Controllers\Student\ApplicationController as StudentApplicationController;
 use App\Http\Controllers\Student\CompanySearchController;
 use App\Http\Controllers\Student\DocumentController;
 use App\Http\Controllers\Student\GuidanceController as StudentGuidanceController;
+use App\Http\Controllers\Student\ReportController as StudentReportController;
 use App\Http\Controllers\Teacher\GuidanceController as TeacherGuidanceController;
+use App\Http\Controllers\Teacher\ReportApprovalController as TeacherReportApprovalController;
 use App\Http\Controllers\Teacher\VisitationDocumentController;
 use App\Http\Controllers\Walas\GateController;
 use Illuminate\Support\Facades\Route;
@@ -288,4 +297,73 @@ Route::middleware(['auth', 'active_role'])->group(function (): void {
 
     Route::get('dokumen-saya', [DocumentController::class, 'index'])
         ->name('documents.index');
+});
+
+// M6.1 — final report and the 5-TTD chain. `/laporan` is the shared shell; the
+// student uploads and revises here. Task 6.2 adds the Kaprog queue, the Kepala
+// Sekolah signing screens, and the internal signature routes.
+Route::middleware(['auth', 'active_role'])->group(function (): void {
+    Route::get('laporan', ReportPageController::class)
+        ->name('report.index');
+});
+
+Route::middleware(['auth', 'active_role', 'can:report.upload'])->group(function (): void {
+    Route::post('laporan', [StudentReportController::class, 'store'])
+        ->name('report.store');
+    Route::post('laporan/revisi', [StudentReportController::class, 'revise'])
+        ->name('report.revise');
+});
+
+// M6.2 — internal 5-TTD chain: step 1 (Guru Pembimbing), step 2 (Kaprog), step
+// 5 (Kepala Sekolah). The route permission proves the role may sign; the report
+// is narrowed by `VisibleTo` in the controller (404 when out of scope).
+Route::middleware(['auth', 'active_role', 'can:report.approve.step1'])->group(function (): void {
+    Route::patch('laporan/{report}/langkah-1/setujui', [TeacherReportApprovalController::class, 'approve'])
+        ->name('report.step1.approve');
+    Route::patch('laporan/{report}/langkah-1/tolak', [TeacherReportApprovalController::class, 'reject'])
+        ->name('report.step1.reject');
+});
+
+Route::middleware(['auth', 'active_role', 'can:report.approve.step2'])->group(function (): void {
+    Route::post('laporan/ttd-2/massal', [KaprogReportQueueController::class, 'bulk'])
+        ->name('report.step2.bulk');
+    Route::patch('laporan/{report}/langkah-2/setujui', [KaprogReportQueueController::class, 'approve'])
+        ->name('report.step2.approve');
+    Route::patch('laporan/{report}/langkah-2/tolak', [KaprogReportQueueController::class, 'reject'])
+        ->name('report.step2.reject');
+});
+
+Route::middleware(['auth', 'active_role', 'can:report.approve.step5'])->group(function (): void {
+    Route::get('ttd', [PrincipalSignatureController::class, 'index'])
+        ->name('signature.index');
+    Route::get('riwayat', [PrincipalSignatureController::class, 'riwayat'])
+        ->name('signature.history');
+    Route::post('laporan/ttd-5/massal', [PrincipalSignatureController::class, 'bulk'])
+        ->name('report.step5.bulk');
+    Route::patch('laporan/{report}/langkah-5/setujui', [PrincipalSignatureController::class, 'approve'])
+        ->name('report.step5.approve');
+    Route::patch('laporan/{report}/langkah-5/tolak', [PrincipalSignatureController::class, 'reject'])
+        ->name('report.step5.reject');
+});
+
+Route::middleware(['auth', 'active_role'])->group(function (): void {
+    Route::get('laporan/{report}/lembar-pengesahan', ApprovalSheetController::class)
+        ->name('report.approval-sheet');
+});
+
+// M6.3 — Hubin Tindak Lanjut: the external-link tab (issue/revoke with a
+// recorded reason). Other screens reuse the same IssueLink/RevokeLink actions.
+Route::middleware(['auth', 'active_role', 'can:link.reissue'])->group(function (): void {
+    Route::get('tindak-lanjut', [TindakLanjutController::class, 'index'])
+        ->name('tindak-lanjut.index');
+    Route::post('tindak-lanjut/link/{person}', [ExternalLinkController::class, 'issue'])
+        ->name('external-links.issue');
+    Route::post('tindak-lanjut/link/{link}/cabut', [ExternalLinkController::class, 'revoke'])
+        ->name('external-links.revoke');
+});
+
+// M6.4 — Hubin fallback: mark an external step valid with wet-signature proof.
+Route::middleware(['auth', 'active_role', 'can:fallback.sign'])->group(function (): void {
+    Route::post('tindak-lanjut/laporan/{report}/fallback', [FallbackController::class, 'store'])
+        ->name('report.fallback');
 });

@@ -5,9 +5,10 @@ namespace App\Actions\Application;
 use App\Enums\ApplicationStatus;
 use App\Models\Application;
 use App\Models\ApplicationHistory;
-use App\Services\Applications\SignerUniquenessGuard;
 use App\Services\Notifications\ApplicationRecipients;
 use App\Services\Notifications\NotifyEvent;
+use App\Services\Signers\ApplicationSignerScope;
+use App\Services\Signers\SignerUniquenessGuard;
 use App\Services\Support\AuditLogger;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +24,7 @@ final class ApproveByKaprog
         private readonly NotifyEvent $notify,
         private readonly ApplicationRecipients $recipients,
         private readonly SignerUniquenessGuard $signers,
+        private readonly ApplicationSignerScope $signerScope,
     ) {}
 
     public function handle(Application $application): Application
@@ -37,7 +39,7 @@ final class ApproveByKaprog
                 abort(409, 'Pengajuan ini tidak menunggu verifikasi Kaprog.');
             }
 
-            $this->signers->assertCanSign($locked, $actor);
+            $this->signers->assertCanSign($this->signerScope, $locked->id, $actor->id);
 
             $locked->forceFill(['status' => ApplicationStatus::MenungguTtdWalas])->save();
 

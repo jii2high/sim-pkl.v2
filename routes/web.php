@@ -19,3 +19,4 @@ require __DIR__.'/notifications.php';
 require __DIR__.'/settings.php';
 require __DIR__.'/internal.php';
 require __DIR__.'/public.php';
+require __DIR__.'/external.php';

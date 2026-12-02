@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\ActiveRole;
+use App\Http\Middleware\ExternalAccess;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\NoStoreHistory;
@@ -33,6 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'active_role' => ActiveRole::class,
+            'external' => ExternalAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

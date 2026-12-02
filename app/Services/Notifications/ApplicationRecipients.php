@@ -2,6 +2,7 @@
 
 namespace App\Services\Notifications;
 
+use App\Enums\Role;
 use App\Models\AcademicStaffAssignment;
 use App\Models\Application;
 use App\Models\Student;
@@ -82,6 +83,40 @@ final class ApplicationRecipients
         return User::query()
             ->whereIn('id', $userIds)
             ->where('is_active', true)
+            ->orderBy('name')
+            ->get();
+    }
+
+    /**
+     * The active Kepala Sekolah accounts (M6). Step 5 signs across the whole
+     * school, so this audience is not scoped to one application.
+     *
+     * @return Collection<int, User>
+     */
+    public function principal(): Collection
+    {
+        return $this->roleUsers(Role::KepalaSekolah);
+    }
+
+    /**
+     * The active Hubin accounts (M6): fallback signing and external-link
+     * oversight span the whole school.
+     *
+     * @return Collection<int, User>
+     */
+    public function hubin(): Collection
+    {
+        return $this->roleUsers(Role::Hubin);
+    }
+
+    /**
+     * @return Collection<int, User>
+     */
+    private function roleUsers(Role $role): Collection
+    {
+        return User::query()
+            ->where('is_active', true)
+            ->role($role->value)
             ->orderBy('name')
             ->get();
     }

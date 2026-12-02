@@ -54,6 +54,15 @@ class ExternalAccessLink extends Model
     }
 
     /**
+     * Not revoked and not yet expired (BR-49). Evaluated on read so revoking a
+     * link closes an active external session on its next request (M6.3-1).
+     */
+    public function isUsable(): bool
+    {
+        return $this->revoked_at === null && $this->expires_at->isFuture();
+    }
+
+    /**
      * @return BelongsTo<CompanyPeriod, $this>
      */
     public function companyPeriod(): BelongsTo

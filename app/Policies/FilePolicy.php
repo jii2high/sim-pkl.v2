@@ -8,6 +8,9 @@ use App\Models\Application;
 use App\Models\File;
 use App\Models\GuidanceEntry;
 use App\Models\Letter;
+use App\Models\Report;
+use App\Models\ReportApprovalEvent;
+use App\Models\ReportVersion;
 use App\Models\User;
 use App\Services\Scope\VisibleTo;
 use Illuminate\Database\Eloquent\Builder;
@@ -41,8 +44,42 @@ class FilePolicy extends BasePolicy
             FileCategory::Bimbingan, FileCategory::UmpanBalik => $this->guidanceVisible($actor, $role, $file),
             FileCategory::SuratBalasan => $this->replyVisible($actor, $role, $file),
             FileCategory::DokumentasiVisitasi => $this->visitationVisible($actor, $role, $file),
+            FileCategory::Laporan => $this->reportVisible($actor, $role, $this->reportIdForVersion($file)),
+            FileCategory::LembarPengesahan => $this->reportVisible($actor, $role, $this->reportIdForSheet($file)),
+            FileCategory::BuktiTtdBasah => $this->reportVisible($actor, $role, $this->reportIdForProof($file)),
             default => false,
         };
+    }
+
+    /**
+     * A report file is readable by the roles whose report data scope covers the
+     * owning report (M6): the student, the supervisor, the Kaprog of the major,
+     * Kepala Sekolah, and Hubin.
+     */
+    private function reportVisible(User $actor, Role $role, ?int $reportId): bool
+    {
+        return $reportId !== null
+            && (new VisibleTo($actor, $role))->reports()->whereKey($reportId)->exists();
+    }
+
+    private function reportIdForVersion(File $file): ?int
+    {
+        return $this->toId(ReportVersion::query()->where('file_id', $file->id)->value('report_id'));
+    }
+
+    private function reportIdForSheet(File $file): ?int
+    {
+        return $this->toId(Report::query()->where('approval_sheet_file_id', $file->id)->value('id'));
+    }
+
+    private function reportIdForProof(File $file): ?int
+    {
+        return $this->toId(ReportApprovalEvent::query()->where('proof_file_id', $file->id)->value('report_id'));
+    }
+
+    private function toId(mixed $value): ?int
+    {
+        return $value === null ? null : (int) $value;
     }
 
     private function guidanceVisible(User $actor, Role $role, File $file): bool

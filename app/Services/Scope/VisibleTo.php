@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\AcademicStaffAssignment;
 use App\Models\AcademicYear;
 use App\Models\Application;
+use App\Models\Report;
 use App\Models\Student;
 use App\Models\SupervisorAssignment;
 use App\Models\User;
@@ -91,6 +92,37 @@ final class VisibleTo
             Role::WaliKelas => Application::query()->whereIn('classroom_id', $this->classroomIds()),
             Role::GuruPembimbing => Application::query()->whereIn('id', $this->supervisedApplicationIds()),
             default => Application::query()->whereKey(0),
+        };
+    }
+
+    /**
+     * Reports the active role may see (M6). A student sees only the report of
+     * their own application; Kaprog narrows by major, Walas by classroom, and a
+     * supervising teacher by their active assignments. Kepala Sekolah signs
+     * every report and Hubin oversees the whole school, so both span all rows.
+     *
+     * @return Builder<Report>
+     */
+    public function reports(): Builder
+    {
+        return match ($this->role) {
+            Role::Siswa => Report::query()->whereHas(
+                'application',
+                fn (Builder $query): Builder => $query->where('student_id', $this->studentId() ?? 0),
+            ),
+            Role::Kaprog => Report::query()->whereHas(
+                'application',
+                fn (Builder $query): Builder => $query->whereIn('major_id', $this->majorIds()),
+            ),
+            Role::WaliKelas => Report::query()->whereHas(
+                'application',
+                fn (Builder $query): Builder => $query->whereIn('classroom_id', $this->classroomIds()),
+            ),
+            Role::GuruPembimbing => Report::query()->whereHas(
+                'application',
+                fn (Builder $query): Builder => $query->whereIn('id', $this->supervisedApplicationIds()),
+            ),
+            Role::KepalaSekolah, Role::Hubin => Report::query(),
         };
     }
 

@@ -24,7 +24,7 @@ final class LetterPdfWriter
     /**
      * @throws RuntimeException
      */
-    public function write(string $pdf, User $issuer): File
+    public function write(string $pdf, User $issuer, FileCategory $category = FileCategory::Surat): File
     {
         $temp = tempnam(sys_get_temp_dir(), 'surat-');
 
@@ -45,7 +45,7 @@ final class LetterPdfWriter
         try {
             return $this->files->store(
                 new UploadedFile($path, 'surat.pdf', 'application/pdf', null, true),
-                FileCategory::Surat,
+                $category,
                 $issuer,
             );
         } finally {
