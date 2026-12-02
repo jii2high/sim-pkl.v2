@@ -1,19 +1,23 @@
 <?php
 
+use App\Http\Controllers\Documents\LetterDownloadController;
 use App\Http\Controllers\Hubin\AcademicYear\AcademicYearController;
 use App\Http\Controllers\Hubin\AcademicYear\ImportController;
 use App\Http\Controllers\Hubin\Account\AccountController;
 use App\Http\Controllers\Hubin\Account\StaffAccountController;
 use App\Http\Controllers\Hubin\Account\StudentAccountController;
 use App\Http\Controllers\Hubin\FaqController as HubinFaqController;
+use App\Http\Controllers\Hubin\IntroductionLetterController;
 use App\Http\Controllers\Hubin\MasterData\AcademicController;
 use App\Http\Controllers\Hubin\MasterData\CompanyController;
 use App\Http\Controllers\Hubin\MasterData\ExaminerController;
 use App\Http\Controllers\Hubin\MasterData\SignerController;
+use App\Http\Controllers\Hubin\PersuratanController;
 use App\Http\Controllers\Kaprog\ApplicationVerificationController;
 use App\Http\Controllers\Shared\ApplicationPageController;
 use App\Http\Controllers\Student\ApplicationController as StudentApplicationController;
 use App\Http\Controllers\Student\CompanySearchController;
+use App\Http\Controllers\Student\DocumentController;
 use App\Http\Controllers\Walas\GateController;
 use Illuminate\Support\Facades\Route;
 
@@ -167,4 +171,29 @@ Route::middleware(['auth', 'active_role', 'can:gate.approve'])->group(function (
         ->name('gate-ttd.approve');
     Route::patch('gate-ttd/{application}/tolak', [GateController::class, 'reject'])
         ->name('gate-ttd.reject');
+});
+
+// M4 — persuratan. Hubin issues the introduction letters; the download route
+// is shared with Dokumen Saya (4.3) and delegates the data scope to
+// LetterPolicy.
+Route::middleware(['auth', 'active_role', 'can:letter.issue'])->group(function (): void {
+    Route::get('persuratan', [PersuratanController::class, 'index'])
+        ->name('persuratan.index');
+    Route::post('persuratan/surat-pengantar', [IntroductionLetterController::class, 'store'])
+        ->name('persuratan.introduction.store');
+    Route::post('persuratan/surat-pengantar/seri', [IntroductionLetterController::class, 'storeSeries'])
+        ->name('persuratan.introduction.series');
+});
+
+Route::middleware(['auth', 'active_role', 'can:letter.revoke_reissue'])->group(function (): void {
+    Route::post('persuratan/surat-pengantar/{group}/batalkan', [IntroductionLetterController::class, 'cancel'])
+        ->name('persuratan.introduction.cancel');
+});
+
+Route::middleware(['auth', 'active_role'])->group(function (): void {
+    Route::get('dokumen/{letter}/unduh', LetterDownloadController::class)
+        ->name('letters.download');
+
+    Route::get('dokumen-saya', [DocumentController::class, 'index'])
+        ->name('documents.index');
 });

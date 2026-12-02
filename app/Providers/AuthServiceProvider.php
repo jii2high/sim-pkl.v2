@@ -5,9 +5,11 @@ namespace App\Providers;
 use App\Enums\Role;
 use App\Models\Application;
 use App\Models\File;
+use App\Models\Letter;
 use App\Models\User;
 use App\Policies\ApplicationPolicy;
 use App\Policies\FilePolicy;
+use App\Policies\LetterPolicy;
 use App\Policies\UserPolicy;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -19,6 +21,7 @@ class AuthServiceProvider extends ServiceProvider
         Gate::policy(User::class, UserPolicy::class);
         Gate::policy(File::class, FilePolicy::class);
         Gate::policy(Application::class, ApplicationPolicy::class);
+        Gate::policy(Letter::class, LetterPolicy::class);
 
         /*
          * Reject permissions the active role does not hold (TRD §7.2). Returning

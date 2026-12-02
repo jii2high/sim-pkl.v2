@@ -1,6 +1,15 @@
 const relative = new Intl.RelativeTimeFormat('id', { numeric: 'auto' });
 const absolute = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' });
 
+/** Full "2 Desember 2026" date for issued documents and read-only details. */
+export function formatDate(value: string | null): string {
+    if (!value) {
+        return '';
+    }
+
+    return absolute.format(new Date(value));
+}
+
 /**
  * Short "3 menit lalu" label for notification rows; falls back to a date after
  * a month so old items stay readable.
