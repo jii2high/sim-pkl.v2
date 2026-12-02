@@ -5,6 +5,7 @@ namespace App\Services\Notifications;
 use App\Models\AcademicStaffAssignment;
 use App\Models\Application;
 use App\Models\Student;
+use App\Models\SupervisorAssignment;
 use App\Models\User;
 use Illuminate\Support\Collection;
 
@@ -63,6 +64,25 @@ final class ApplicationRecipients
         return User::query()
             ->whereKey((int) $userId)
             ->where('is_active', true)
+            ->get();
+    }
+
+    /**
+     * Active supervisor (guru pembimbing) users of the application (M5).
+     *
+     * @return Collection<int, User>
+     */
+    public function supervisor(Application $application): Collection
+    {
+        $userIds = SupervisorAssignment::query()
+            ->where('application_id', $application->id)
+            ->whereNull('ended_at')
+            ->pluck('teacher_user_id');
+
+        return User::query()
+            ->whereIn('id', $userIds)
+            ->where('is_active', true)
+            ->orderBy('name')
             ->get();
     }
 

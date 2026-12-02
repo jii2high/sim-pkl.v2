@@ -7,6 +7,7 @@ use App\Models\AcademicStaffAssignment;
 use App\Models\AcademicYear;
 use App\Models\Application;
 use App\Models\Student;
+use App\Models\SupervisorAssignment;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -75,7 +76,8 @@ final class VisibleTo
 
     /**
      * Applications the active role may see (M3). A student sees only their own
-     * rows; Kaprog narrows by major and Walas by classroom for the running year.
+     * rows; Kaprog narrows by major, Walas by classroom, and a supervising
+     * teacher by their active assignments (M5) for the running year.
      *
      * @return Builder<Application>
      */
@@ -87,8 +89,54 @@ final class VisibleTo
             Role::Siswa => Application::query()->where('student_id', $studentId ?? 0),
             Role::Kaprog => Application::query()->whereIn('major_id', $this->majorIds()),
             Role::WaliKelas => Application::query()->whereIn('classroom_id', $this->classroomIds()),
+            Role::GuruPembimbing => Application::query()->whereIn('id', $this->supervisedApplicationIds()),
             default => Application::query()->whereKey(0),
         };
+    }
+
+    /**
+     * Applications a supervising teacher currently holds (M5): active
+     * `supervisor_assignments` for the running academic year.
+     *
+     * @return list<int>
+     */
+    public function supervisedApplicationIds(): array
+    {
+        if ($this->role !== Role::GuruPembimbing) {
+            return [];
+        }
+
+        $yearId = AcademicYear::query()->where('is_current', true)->value('id');
+
+        if ($yearId === null) {
+            return [];
+        }
+
+        $ids = SupervisorAssignment::query()
+            ->where('teacher_user_id', $this->user->id)
+            ->whereNull('ended_at')
+            ->whereHas('application', fn (Builder $query): Builder => $query->where('academic_year_id', (int) $yearId))
+            ->pluck('application_id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+
+        sort($ids);
+
+        return $ids;
+    }
+
+    /**
+     * Whether the teacher has an active supervision on any application at the
+     * company period (BR-48, AC-43). Reads the database directly: the target
+     * teacher is not necessarily the actor.
+     */
+    public function teacherHasActiveAssignmentAtCompanyPeriod(int $teacherId, int $companyPeriodId): bool
+    {
+        return SupervisorAssignment::query()
+            ->where('teacher_user_id', $teacherId)
+            ->whereNull('ended_at')
+            ->whereHas('application', fn (Builder $query): Builder => $query->where('company_period_id', $companyPeriodId))
+            ->exists();
     }
 
     /**

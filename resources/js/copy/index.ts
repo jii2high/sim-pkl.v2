@@ -79,6 +79,47 @@ export const copy = {
             'Sesi kamu berakhir dalam 60 detik karena tidak ada aktivitas. Pilih perpanjang untuk tetap masuk.',
         extend: 'Perpanjang sesi',
     },
+    penerimaan: {
+        title: 'Penerimaan',
+        description: 'Terima atau tutup pengajuan setelah perusahaan membalas.',
+        accept: 'Terima',
+        reject: 'Tolak perusahaan',
+        noReply: 'Tandai tidak ada balasan',
+        withdraw: 'Tandai mundur',
+        replyMissing: 'Tombol aktif setelah surat balasan diunggah.',
+        overrideTitle: 'Kuota penuh, isi alasan',
+        withdrawTitle: 'Tandai siswa mundur',
+    },
+    plotting: {
+        title: 'Plotting',
+        description:
+            'Tetapkan guru pembimbing per perusahaan dan pantau beban guru.',
+        need: 'Perlu plotting',
+        workload: 'Beban guru',
+        assign: 'Plot ke guru',
+        replace: 'Ganti guru',
+        capHint: 'Maksimal 10 siswa per guru per perusahaan.',
+    },
+    visitasi: {
+        title: 'Visitasi',
+        description: 'Surat tugas visitasi dan dokumentasinya.',
+        issue: 'Terbitkan surat visitasi',
+        upload: 'Unggah dokumentasi',
+        expired:
+            'Surat visitasi kedaluwarsa. Minta Kaprog menerbitkan surat baru.',
+    },
+    bagianAkhir: {
+        mark: 'Tandai Bagian Akhir',
+        locked: 'Bagian Akhir aktif setelah 4 interaksi berbalas.',
+        reminder:
+            'Bagian Akhir sudah ditandai. Unggah laporan final di menu Laporan.',
+    },
+    bimbingan: {
+        title: 'Bimbingan',
+        description: 'Riwayat bimbingan dan umpan balik guru pembimbing.',
+        upload: 'Unggah bimbingan',
+        feedback: 'Kirim umpan balik',
+    },
 } as const;
 
 export type Copy = typeof copy;

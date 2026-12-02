@@ -13,11 +13,19 @@ use App\Http\Controllers\Hubin\MasterData\CompanyController;
 use App\Http\Controllers\Hubin\MasterData\ExaminerController;
 use App\Http\Controllers\Hubin\MasterData\SignerController;
 use App\Http\Controllers\Hubin\PersuratanController;
+use App\Http\Controllers\Kaprog\ApplicationAcceptanceController;
 use App\Http\Controllers\Kaprog\ApplicationVerificationController;
+use App\Http\Controllers\Kaprog\PlottingController;
+use App\Http\Controllers\Kaprog\VisitationController;
 use App\Http\Controllers\Shared\ApplicationPageController;
+use App\Http\Controllers\Shared\AssignmentLetterPageController;
+use App\Http\Controllers\Shared\GuidancePageController;
 use App\Http\Controllers\Student\ApplicationController as StudentApplicationController;
 use App\Http\Controllers\Student\CompanySearchController;
 use App\Http\Controllers\Student\DocumentController;
+use App\Http\Controllers\Student\GuidanceController as StudentGuidanceController;
+use App\Http\Controllers\Teacher\GuidanceController as TeacherGuidanceController;
+use App\Http\Controllers\Teacher\VisitationDocumentController;
 use App\Http\Controllers\Walas\GateController;
 use Illuminate\Support\Facades\Route;
 
@@ -171,6 +179,90 @@ Route::middleware(['auth', 'active_role', 'can:gate.approve'])->group(function (
         ->name('gate-ttd.approve');
     Route::patch('gate-ttd/{application}/tolak', [GateController::class, 'reject'])
         ->name('gate-ttd.reject');
+});
+
+// M5.1 — acceptance and closure. The student marks the cover letter delivered
+// and uploads the company reply; Kaprog accepts (soft quota), rejects, closes
+// without a reply, marks a withdrawal, and edits the BR-18 dates.
+Route::middleware(['auth', 'active_role', 'can:application.mark_delivered'])->group(function (): void {
+    Route::patch('pengajuan/{application}/serah-terima-surat', [StudentApplicationController::class, 'markDelivered'])
+        ->name('applications.letter.delivered');
+});
+
+Route::middleware(['auth', 'active_role', 'can:company_reply.upload'])->group(function (): void {
+    Route::post('pengajuan/{application}/balasan', [StudentApplicationController::class, 'uploadReply'])
+        ->name('applications.reply.upload');
+});
+
+Route::middleware(['auth', 'active_role', 'can:application.accept'])->group(function (): void {
+    Route::patch('pengajuan/{application}/terima', [ApplicationAcceptanceController::class, 'accept'])
+        ->name('applications.accept');
+    Route::patch('pengajuan/{application}/tanggal-pkl', [ApplicationAcceptanceController::class, 'updateDates'])
+        ->name('applications.dates.update');
+});
+
+Route::middleware(['auth', 'active_role', 'can:application.reject_company'])->group(function (): void {
+    Route::patch('pengajuan/{application}/tolak-perusahaan', [ApplicationAcceptanceController::class, 'rejectCompany'])
+        ->name('applications.reject-company');
+});
+
+Route::middleware(['auth', 'active_role', 'can:application.mark_no_reply'])->group(function (): void {
+    Route::patch('pengajuan/{application}/tidak-ada-balasan', [ApplicationAcceptanceController::class, 'markNoReply'])
+        ->name('applications.no-reply');
+});
+
+Route::middleware(['auth', 'active_role', 'can:application.mark_withdrawn'])->group(function (): void {
+    Route::patch('pengajuan/{application}/mundur', [ApplicationAcceptanceController::class, 'withdraw'])
+        ->name('applications.withdraw');
+});
+
+// M5.2 — plotting and assignment letters. `/surat-tugas` is shared by Kaprog
+// and the supervising teacher; the page controller picks the screen.
+Route::middleware(['auth', 'active_role', 'can:plotting.manage'])->group(function (): void {
+    Route::get('plotting', [PlottingController::class, 'index'])
+        ->name('plotting.index');
+    Route::post('plotting', [PlottingController::class, 'assign'])
+        ->name('plotting.assign');
+    Route::patch('plotting/{application}/ganti-guru', [PlottingController::class, 'replace'])
+        ->name('plotting.replace');
+});
+
+Route::middleware(['auth', 'active_role'])->group(function (): void {
+    Route::get('surat-tugas', AssignmentLetterPageController::class)
+        ->name('surat-tugas.index');
+});
+
+// M5.4 — visitation. Kaprog issues the letter; the issuing teacher uploads the
+// documentation. Expiry is read-time only (M5.4-1).
+Route::middleware(['auth', 'active_role', 'can:visitation.issue'])->group(function (): void {
+    Route::post('surat-tugas-visitasi', [VisitationController::class, 'store'])
+        ->name('visitation.store');
+});
+
+Route::middleware(['auth', 'active_role', 'can:visitation.document.upload'])->group(function (): void {
+    Route::post('surat-tugas/{letter}/dokumentasi', [VisitationDocumentController::class, 'store'])
+        ->name('visitation.document.store');
+});
+
+// M5.3 — guidance. `/bimbingan` is shared by Siswa and GuruPembimbing; the page
+// controller picks the screen. The teacher detail reuses the same entries.
+Route::middleware(['auth', 'active_role'])->group(function (): void {
+    Route::get('bimbingan', GuidancePageController::class)
+        ->name('guidance.index');
+    Route::get('bimbingan/siswa/{application}', [TeacherGuidanceController::class, 'show'])
+        ->name('guidance.show');
+});
+
+Route::middleware(['auth', 'active_role', 'can:guidance.upload'])->group(function (): void {
+    Route::post('bimbingan', [StudentGuidanceController::class, 'store'])
+        ->name('guidance.store');
+    Route::post('bimbingan/bagian-akhir', [StudentGuidanceController::class, 'markFinalPart'])
+        ->name('guidance.final-part');
+});
+
+Route::middleware(['auth', 'active_role', 'can:guidance.feedback'])->group(function (): void {
+    Route::post('bimbingan/{entry}/feedback', [TeacherGuidanceController::class, 'storeFeedback'])
+        ->name('guidance.feedback');
 });
 
 // M4 — persuratan. Hubin issues the introduction letters; the download route

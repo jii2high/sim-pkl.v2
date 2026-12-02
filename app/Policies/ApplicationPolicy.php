@@ -76,6 +76,55 @@ class ApplicationPolicy extends BasePolicy
         return $this->approveByWalas($actor, $application);
     }
 
+    public function markDelivered(User $actor, Application $application): bool
+    {
+        return $this->activeRole() === Role::Siswa
+            && $this->inScope($actor, $application)
+            && $application->status === ApplicationStatus::SuratPengantarTerbit;
+    }
+
+    /**
+     * The student may open the reply upload whenever they own the application;
+     * the Action answers 409 with the "mark the letter delivered first" hint
+     * while the status is not `menunggu_balasan_perusahaan` (AC-70). A 403 here
+     * would hide that instruction.
+     */
+    public function uploadReply(User $actor, Application $application): bool
+    {
+        return $this->activeRole() === Role::Siswa
+            && $this->inScope($actor, $application);
+    }
+
+    public function accept(User $actor, Application $application): bool
+    {
+        return $this->activeRole() === Role::Kaprog
+            && $this->inScope($actor, $application)
+            && $application->status === ApplicationStatus::MenungguBalasanPerusahaan;
+    }
+
+    public function rejectByCompany(User $actor, Application $application): bool
+    {
+        return $this->accept($actor, $application);
+    }
+
+    public function markNoReply(User $actor, Application $application): bool
+    {
+        return $this->accept($actor, $application);
+    }
+
+    public function markWithdrawn(User $actor, Application $application): bool
+    {
+        return $this->activeRole() === Role::Kaprog
+            && $this->inScope($actor, $application)
+            && $application->status === ApplicationStatus::SedangPkl;
+    }
+
+    public function updateDates(User $actor, Application $application): bool
+    {
+        return $this->activeRole() === Role::Kaprog
+            && $this->inScope($actor, $application);
+    }
+
     private function inScope(User $actor, Application $application): bool
     {
         $role = $this->activeRole();

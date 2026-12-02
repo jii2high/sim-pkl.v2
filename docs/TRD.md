@@ -586,6 +586,8 @@ Menyimpan atau menggeser satu jadwal menjalankan query bentrok (penguji yang sam
 
 `UploadVisitationDocument` (guru pemegang surat) hanya diterima bila surat `berlaku` dan `NOW() <= valid_until`, dengan gambar ≤ 5 MB. Berkas disimpan di `files` dan dikaitkan lewat `letter_documents`. Kedaluwarsa dinilai saat dibaca, bukan oleh scheduler (§13.3).
 
+Konvensi hari inklusif (keputusan M5): `valid_until = valid_from + (visit_validity_days - 1)` hari, pukul 23:59:59 WIB. Rentang 7 hari berarti hari mulai ikut dihitung (mis. mulai 3 Desember berakhir 9 Desember 23:59:59).
+
 ## 10. Mesin Status
 
 ### 10.1 Pengajuan
@@ -614,6 +616,8 @@ Tes memastikan tidak ada jalur lain yang mengubah `status` (tes arsitektur: hany
 ### 10.3 Status lain
 
 `ReportStatus` mengikuti tabel status laporan di PRD §5: `menunggu_bagian_akhir`, `menunggu_unggah`, `dalam_pengesahan`, `menunggu_revisi`, `legit`. `LetterStatus`: `berlaku`, `digantikan`, `dicabut`. Tes memastikan enum dan tabel PRD identik. Status jadwal sidang, penilaian, dan tautan memakai enum masing-masing dengan pola Action yang sama.
+
+Batas M5.3/M6.1 (keputusan M5): `MarkFinalPart` milik 5.3 membuat/memperbarui baris `reports` yang sama dan langsung mengisi `status = menunggu_unggah` + `final_part_marked_at`; 6.1 melanjutkan baris itu untuk unggahan, versi, dan status berikutnya. Tidak ada perubahan skema.
 
 ---
 

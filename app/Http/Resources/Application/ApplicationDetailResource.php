@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Application;
 
+use App\Enums\ApplicationStatus;
 use App\Enums\Role;
 use App\Http\Resources\Company\CompanyResource;
 use App\Models\Application;
@@ -26,6 +27,8 @@ class ApplicationDetailResource extends JsonResource
         $base = (new ApplicationResource($this->resource))->resolve($request);
         $period = $this->companyPeriod;
         $group = $this->introductionGroupMember?->group;
+        $role = Role::tryFrom((string) session('active_role'));
+        $reply = $this->companyReplyFile;
 
         return array_merge($base, [
             'company_period_id' => $this->company_period_id,
@@ -44,6 +47,24 @@ class ApplicationDetailResource extends JsonResource
             'quota' => [
                 'filled' => $period->filledSeats(),
                 'quota' => $period->effectiveQuota(),
+            ],
+            'letter' => [
+                'delivered_at' => $this->letter_delivered_at?->toIso8601String(),
+                'can_mark_delivered' => $role === Role::Siswa
+                    && $this->status === ApplicationStatus::SuratPengantarTerbit,
+            ],
+            'company_reply' => [
+                'uploaded_at' => $this->company_reply_uploaded_at?->toIso8601String(),
+                'file_id' => $reply?->uuid,
+                'view_url' => $reply === null ? null : route('files.show', ['file' => $reply->uuid]),
+                'can_upload' => $role === Role::Siswa
+                    && $this->status === ApplicationStatus::MenungguBalasanPerusahaan,
+            ],
+            'pkl_dates' => [
+                'start' => $this->start_date?->toDateString(),
+                'end' => $this->end_date?->toDateString(),
+                'can_edit' => $role === Role::Kaprog
+                    && $this->status === ApplicationStatus::SedangPkl,
             ],
         ]);
     }

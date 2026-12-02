@@ -51,6 +51,46 @@ export type ApplicationDetail = ApplicationListItem & {
     histories: ApplicationHistoryItem[];
     introduction_group: ApplicationGroup | null;
     quota: { filled: number; quota: number };
+    letter: ApplicationLetterState;
+    company_reply: ApplicationReplyState;
+    pkl_dates: ApplicationPklDates;
+};
+
+export type ApplicationLetterState = {
+    delivered_at: string | null;
+    can_mark_delivered: boolean;
+};
+
+export type ApplicationReplyState = {
+    uploaded_at: string | null;
+    file_id: string | null;
+    view_url: string | null;
+    can_upload: boolean;
+};
+
+export type ApplicationPklDates = {
+    start: string | null;
+    end: string | null;
+    can_edit: boolean;
+};
+
+export type AcceptanceCard = {
+    id: number;
+    status: string;
+    student: { name: string; nis: string };
+    classroom: { id: number; name: string };
+    major: { id: number; name: string };
+    company: { id: number; name: string; address: string | null };
+    company_reply: { uploaded_at: string | null; view_url: string | null };
+    quota: { filled: number; quota: number; exceedable: boolean };
+    dates: { start: string | null; end: string | null };
+    can: {
+        accept: boolean;
+        accept_reason: string | null;
+        reject: boolean;
+        no_reply: boolean;
+        withdraw: boolean;
+    };
 };
 
 export type CompanyOption = {

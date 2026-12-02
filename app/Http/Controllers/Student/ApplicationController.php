@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Student;
 
 use App\Actions\Application\CancelApplication;
+use App\Actions\Application\MarkLetterDelivered;
 use App\Actions\Application\ReviseApplication;
 use App\Actions\Application\SubmitApplication;
+use App\Actions\Application\UploadCompanyReply;
 use App\Enums\ApplicationStatus;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Application\SubmitApplicationRequest;
+use App\Http\Requests\Application\UploadCompanyReplyRequest;
 use App\Http\Resources\Application\ApplicationDetailResource;
 use App\Http\Resources\Application\ApplicationResource;
 use App\Models\Application;
@@ -16,6 +19,7 @@ use App\Models\User;
 use App\Services\Scope\VisibleTo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -111,6 +115,47 @@ class ApplicationController extends Controller
         ]);
 
         return to_route('applications.index');
+    }
+
+    public function markDelivered(
+        Request $request,
+        int $application,
+        MarkLetterDelivered $markDelivered,
+    ): RedirectResponse {
+        $model = $this->find($request, $application);
+
+        Gate::authorize('markDelivered', $model);
+
+        $markDelivered->handle($model);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Surat ditandai sudah diserahkan ke perusahaan.',
+        ]);
+
+        return back();
+    }
+
+    public function uploadReply(
+        UploadCompanyReplyRequest $request,
+        int $application,
+        UploadCompanyReply $upload,
+    ): RedirectResponse {
+        $model = $this->find($request, $application);
+
+        Gate::authorize('uploadReply', $model);
+
+        /** @var UploadedFile $file */
+        $file = $request->file('file');
+
+        $upload->handle($model, $file);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Surat balasan perusahaan diunggah.',
+        ]);
+
+        return back();
     }
 
     private function find(Request $request, int $application): Application

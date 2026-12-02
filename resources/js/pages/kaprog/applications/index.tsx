@@ -2,27 +2,38 @@ import { Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { copy } from '@/copy';
+import { PenerimaanTab } from './penerimaan-tab';
 import { VerificationTab } from './verification-tab';
 import type {
+    AcceptanceCard,
     ApplicationDetail,
     VerificationCard as CardData,
 } from '@/types/application';
 import type { Paginated } from '@/types/content';
 
 /**
- * Kaprog Pengajuan shell (DESIGN -> Kaprog, Pengajuan). M3 registers only the
- * Verifikasi tab; Penerimaan arrives in task 5.1 as its own tab component.
+ * Kaprog Pengajuan shell (DESIGN -> Kaprog, Pengajuan). Two server-rendered
+ * tabs: Verifikasi (M3) and Penerimaan (M5.1).
  */
-const tabs = [{ value: 'verifikasi', label: 'Verifikasi' }];
+const tabs = [
+    { value: 'verifikasi', label: 'Verifikasi' },
+    { value: 'penerimaan', label: copy.penerimaan.title },
+];
 
 export default function KaprogApplicationsIndex({
     applications,
     selected,
     pendingCount,
+    acceptance,
+    acceptanceSelected,
+    tab = 'verifikasi',
 }: {
     applications: Paginated<CardData>;
     selected: ApplicationDetail | null;
     pendingCount: number;
+    acceptance: Paginated<AcceptanceCard> | null;
+    acceptanceSelected: ApplicationDetail | null;
+    tab?: string;
 }) {
     return (
         <>
@@ -31,25 +42,25 @@ export default function KaprogApplicationsIndex({
             <div className="space-y-6">
                 <Heading
                     title={copy.nav.pengajuan}
-                    description="Verifikasi pengajuan PKL siswa di jurusanmu."
+                    description="Verifikasi dan terima pengajuan PKL siswa di jurusanmu."
                 />
 
-                <Tabs value="verifikasi">
+                <Tabs value={tab}>
                     <TabsList
                         variant="line"
                         className="w-full justify-start overflow-x-auto"
                     >
-                        {tabs.map((tab) => (
+                        {tabs.map((item) => (
                             <TabsTrigger
-                                key={tab.value}
-                                value={tab.value}
+                                key={item.value}
+                                value={item.value}
                                 asChild
                             >
                                 <Link
-                                    href={`/pengajuan?tab=${tab.value}`}
+                                    href={`/pengajuan?tab=${item.value}`}
                                     preserveScroll
                                 >
-                                    {tab.label}
+                                    {item.label}
                                 </Link>
                             </TabsTrigger>
                         ))}
@@ -60,6 +71,13 @@ export default function KaprogApplicationsIndex({
                             applications={applications}
                             selected={selected}
                             pendingCount={pendingCount}
+                        />
+                    </TabsContent>
+
+                    <TabsContent value="penerimaan" className="pt-4">
+                        <PenerimaanTab
+                            acceptance={acceptance}
+                            selected={acceptanceSelected}
                         />
                     </TabsContent>
                 </Tabs>

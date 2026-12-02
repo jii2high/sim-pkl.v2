@@ -8,6 +8,7 @@ use App\Enums\ApplicationStatus;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Application\RejectByKaprogRequest;
+use App\Http\Resources\Application\ApplicationAcceptanceResource;
 use App\Http\Resources\Application\ApplicationDetailResource;
 use App\Http\Resources\Application\VerificationCardResource;
 use App\Models\Application;
@@ -47,10 +48,42 @@ class ApplicationVerificationController extends Controller
 
         $selected = null;
         $selectedId = $request->integer('application');
+        $tab = (string) $request->query('tab', 'verifikasi');
 
-        if ($selectedId > 0) {
+        if ($selectedId > 0 && $tab !== 'penerimaan') {
             $model = $this->find($request, $selectedId);
             $selected = (new ApplicationDetailResource($model))->resolve($request);
+        }
+
+        $acceptance = null;
+        $acceptanceSelected = null;
+
+        if ($tab === 'penerimaan') {
+            $statuses = [
+                ApplicationStatus::SuratPengantarTerbit->value,
+                ApplicationStatus::MenungguBalasanPerusahaan->value,
+                ApplicationStatus::SedangPkl->value,
+            ];
+
+            $acceptanceRows = $scope->applications()
+                ->whereIn('status', $statuses)
+                ->with([
+                    'student.user',
+                    'classroom',
+                    'major',
+                    'companyPeriod.company',
+                    'companyReplyFile',
+                ])
+                ->orderBy('id')
+                ->paginate(10)
+                ->withQueryString();
+
+            $acceptance = ApplicationAcceptanceResource::collection($acceptanceRows);
+
+            if ($selectedId > 0) {
+                $model = $this->find($request, $selectedId);
+                $acceptanceSelected = (new ApplicationDetailResource($model))->resolve($request);
+            }
         }
 
         return Inertia::render('kaprog/applications/index', [
@@ -59,6 +92,9 @@ class ApplicationVerificationController extends Controller
             'pendingCount' => $scope->applications()
                 ->where('status', ApplicationStatus::MenungguVerifikasiKaprog->value)
                 ->count(),
+            'acceptance' => $acceptance,
+            'acceptanceSelected' => $acceptanceSelected,
+            'tab' => $tab,
         ]);
     }
 

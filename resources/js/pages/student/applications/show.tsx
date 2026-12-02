@@ -301,7 +301,7 @@ export default function ApplicationShow({
                     </CardContent>
                 </Card>
 
-                <LetterActionsSlot />
+                <LetterActionsSlot application={application} />
             </div>
         </>
     );
