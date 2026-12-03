@@ -52,11 +52,11 @@ class OtpController extends Controller
             ]);
         }
 
-        return redirect()->route(
-            $link->purpose === ExternalLinkKind::ReportSigning
-                ? 'external.signer'
-                : 'external.home',
-        );
+        return redirect()->route(match ($link->purpose) {
+            ExternalLinkKind::ReportSigning => 'external.signer',
+            ExternalLinkKind::Defense => 'external.examiner',
+            default => 'external.home',
+        });
     }
 
     private function resolve(string $token): ?ExternalAccessLink

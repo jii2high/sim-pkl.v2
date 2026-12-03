@@ -1,8 +1,11 @@
 <?php
 
+use App\Http\Controllers\External\DefenseReportFileController;
 use App\Http\Controllers\External\EntryController;
+use App\Http\Controllers\External\ExaminerController;
 use App\Http\Controllers\External\FinishedController;
 use App\Http\Controllers\External\HomeController;
+use App\Http\Controllers\External\IndustryAssessmentController;
 use App\Http\Controllers\External\InvalidController;
 use App\Http\Controllers\External\OtpController;
 use App\Http\Controllers\External\ReportFileController;
@@ -27,6 +30,14 @@ Route::prefix('e')->name('external.')->group(function (): void {
     Route::get('beranda', HomeController::class)->middleware('external')->name('home');
 
     Route::middleware('external')->group(function (): void {
+        Route::get('penilaian-industri', [IndustryAssessmentController::class, 'index'])->name('industry-assessment');
+        Route::post('penilaian-industri/{application}', [IndustryAssessmentController::class, 'submit'])->name('industry-assessment.submit');
+
+        Route::get('penguji', [ExaminerController::class, 'index'])->name('examiner');
+        Route::get('penguji/{schedule}', [ExaminerController::class, 'show'])->name('examiner.show');
+        Route::post('penguji/{schedule}', [ExaminerController::class, 'submit'])->name('examiner.submit');
+        Route::get('berkas-penguji/{uuid}', DefenseReportFileController::class)->name('defense-report-file');
+
         Route::get('penanda-tangan', [SignerController::class, 'index'])->name('signer');
         Route::patch('penanda-tangan/{report}/setujui', [SignerController::class, 'approve'])->name('signer.approve');
         Route::patch('penanda-tangan/{report}/tolak', [SignerController::class, 'reject'])->name('signer.reject');

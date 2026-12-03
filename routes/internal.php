@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Documents\ApprovalSheetController;
+use App\Http\Controllers\Documents\AssessmentFormController as AssessmentFormPrintController;
 use App\Http\Controllers\Documents\LetterDownloadController;
 use App\Http\Controllers\Hubin\AcademicYear\AcademicYearController;
 use App\Http\Controllers\Hubin\AcademicYear\ImportController;
@@ -19,20 +20,29 @@ use App\Http\Controllers\Hubin\PersuratanController;
 use App\Http\Controllers\Hubin\TindakLanjutController;
 use App\Http\Controllers\Kaprog\ApplicationAcceptanceController;
 use App\Http\Controllers\Kaprog\ApplicationVerificationController;
+use App\Http\Controllers\Kaprog\Assessment\FormController as AssessmentFormController;
+use App\Http\Controllers\Kaprog\Assessment\SchemeController as AssessmentSchemeController;
+use App\Http\Controllers\Kaprog\DefenseDocumentController as KaprogDefenseDocumentController;
+use App\Http\Controllers\Kaprog\DefenseScheduleController as KaprogDefenseScheduleController;
+use App\Http\Controllers\Kaprog\GradeController as KaprogGradeController;
 use App\Http\Controllers\Kaprog\PlottingController;
 use App\Http\Controllers\Kaprog\ReportQueueController as KaprogReportQueueController;
 use App\Http\Controllers\Kaprog\VisitationController;
 use App\Http\Controllers\Principal\SignatureController as PrincipalSignatureController;
 use App\Http\Controllers\Shared\ApplicationPageController;
+use App\Http\Controllers\Shared\AssessmentPageController;
 use App\Http\Controllers\Shared\AssignmentLetterPageController;
+use App\Http\Controllers\Shared\DefensePageController;
 use App\Http\Controllers\Shared\GuidancePageController;
 use App\Http\Controllers\Shared\ReportPageController;
 use App\Http\Controllers\Student\ApplicationController as StudentApplicationController;
 use App\Http\Controllers\Student\CompanySearchController;
 use App\Http\Controllers\Student\DocumentController;
+use App\Http\Controllers\Student\GradeController as StudentGradeController;
 use App\Http\Controllers\Student\GuidanceController as StudentGuidanceController;
 use App\Http\Controllers\Student\ReportController as StudentReportController;
 use App\Http\Controllers\Teacher\GuidanceController as TeacherGuidanceController;
+use App\Http\Controllers\Teacher\IndustryAssessmentController as TeacherIndustryAssessmentController;
 use App\Http\Controllers\Teacher\ReportApprovalController as TeacherReportApprovalController;
 use App\Http\Controllers\Teacher\VisitationDocumentController;
 use App\Http\Controllers\Walas\GateController;
@@ -366,4 +376,89 @@ Route::middleware(['auth', 'active_role', 'can:link.reissue'])->group(function (
 Route::middleware(['auth', 'active_role', 'can:fallback.sign'])->group(function (): void {
     Route::post('tindak-lanjut/laporan/{report}/fallback', [FallbackController::class, 'store'])
         ->name('report.fallback');
+});
+
+// M7.1 — assessment forms. `/penilaian` is shared: Kaprog opens the editor,
+// Guru opens the industry screen from 7.3. Writes are scoped to the Kaprog's
+// majors inside SaveForm/DuplicateForm.
+Route::middleware(['auth', 'active_role'])->group(function (): void {
+    Route::get('penilaian', AssessmentPageController::class)
+        ->name('assessment.index');
+});
+
+Route::middleware(['auth', 'active_role', 'can:form.manage'])->group(function (): void {
+    Route::post('penilaian/formulir', [AssessmentFormController::class, 'store'])
+        ->name('assessment.forms.store');
+    Route::put('penilaian/formulir/{form}', [AssessmentFormController::class, 'update'])
+        ->name('assessment.forms.update');
+    Route::post('penilaian/formulir/{form}/duplikat', [AssessmentFormController::class, 'duplicate'])
+        ->name('assessment.forms.duplicate');
+});
+
+// M7.2 - grading schemes. Saving keeps the scheme a draft; publishing makes it
+// the live scheme for the major + period (one published row per scope).
+Route::middleware(['auth', 'active_role', 'can:scheme.manage'])->group(function (): void {
+    Route::post('penilaian/skema', [AssessmentSchemeController::class, 'store'])
+        ->name('assessment.schemes.store');
+    Route::put('penilaian/skema/{scheme}', [AssessmentSchemeController::class, 'update'])
+        ->name('assessment.schemes.update');
+    Route::post('penilaian/skema/{scheme}/terbitkan', [AssessmentSchemeController::class, 'publish'])
+        ->name('assessment.schemes.publish');
+    Route::post('penilaian/skema/{scheme}/duplikat', [AssessmentSchemeController::class, 'duplicate'])
+        ->name('assessment.schemes.duplicate');
+});
+
+// M7.3 - industry assessment links. A supervising teacher (or Kaprog) issues
+// the group's one link; the action re-checks the window and scope (BR-41/42).
+Route::middleware(['auth', 'active_role', 'can:industry_assessment.link'])->group(function (): void {
+    Route::post('penilaian/industri/{companyPeriod}/{major}/tautan', [TeacherIndustryAssessmentController::class, 'issue'])
+        ->name('industry-assessment.link');
+});
+
+// M7.4 - sidang. `/sidang` is shared (Kaprog manages, Siswa views). Scheduling
+// and printing are Kaprog-scoped in the controllers (uniform 404).
+Route::middleware(['auth', 'active_role'])->group(function (): void {
+    Route::get('sidang', DefensePageController::class)
+        ->name('defense.index');
+});
+
+Route::middleware(['auth', 'active_role', 'can:defense.schedule'])->group(function (): void {
+    Route::post('sidang', [KaprogDefenseScheduleController::class, 'store'])
+        ->name('defense.store');
+    Route::patch('sidang/{schedule}', [KaprogDefenseScheduleController::class, 'update'])
+        ->name('defense.update');
+    Route::post('sidang/{schedule}/tidak-hadir', [KaprogDefenseScheduleController::class, 'absent'])
+        ->name('defense.absent');
+    Route::post('sidang/{schedule}/ulang', [KaprogDefenseScheduleController::class, 'retake'])
+        ->name('defense.retake');
+    Route::get('sidang/{schedule}/daftar-hadir', [KaprogDefenseDocumentController::class, 'attendance'])
+        ->name('defense.attendance');
+    Route::get('sidang/{schedule}/berita-acara', [KaprogDefenseDocumentController::class, 'minutes'])
+        ->name('defense.minutes');
+});
+
+// M7.5 - finalisasi, rilis, buka kunci, and the printed assessment form.
+Route::middleware(['auth', 'active_role', 'can:grade.finalize'])->group(function (): void {
+    Route::post('sidang/nilai/{application}/finalkan', [KaprogGradeController::class, 'finalize'])
+        ->name('grades.finalize');
+});
+
+Route::middleware(['auth', 'active_role', 'can:grade.release'])->group(function (): void {
+    Route::post('sidang/nilai/rilis', [KaprogGradeController::class, 'release'])
+        ->name('grades.release');
+});
+
+Route::middleware(['auth', 'active_role', 'can:grade.unlock'])->group(function (): void {
+    Route::post('sidang/nilai/{submission}/buka-kunci', [KaprogGradeController::class, 'unlock'])
+        ->name('grades.unlock');
+});
+
+Route::middleware(['auth', 'active_role'])->group(function (): void {
+    Route::get('nilai', [StudentGradeController::class, 'index'])
+        ->name('grades.index');
+});
+
+Route::middleware(['auth', 'active_role', 'can:assessment_form.print'])->group(function (): void {
+    Route::get('formulir-penilaian/{application}/{form}', [AssessmentFormPrintController::class, 'print'])
+        ->name('assessment-form.print');
 });
