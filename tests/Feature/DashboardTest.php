@@ -48,3 +48,49 @@ it('forbids an active role the account does not hold', function () {
         ->get(route('beranda'))
         ->assertForbidden();
 });
+
+it('M8.3-1: the Kaprog dashboard carries task cards, metrics, and a stuck list', function () {
+    $user = User::factory()->create();
+    $user->assignRole(Role::Kaprog->value);
+
+    $this->actingAs($user)
+        ->withSession(['active_role' => Role::Kaprog->value])
+        ->get(route('beranda'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $inertia) => $inertia
+            ->component('dashboard/kaprog')
+            ->where('role', Role::Kaprog->value)
+            ->has('tasks')
+            ->has('metrics.applications')
+            ->has('metrics.reports')
+            ->has('stuck'));
+});
+
+it('M8.3-2: the student Beranda without an application shows the start step and flow', function () {
+    $user = User::factory()->create();
+    $user->assignRole(Role::Siswa->value);
+
+    $this->actingAs($user)
+        ->withSession(['active_role' => Role::Siswa->value])
+        ->get(route('beranda'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $inertia) => $inertia
+            ->component('dashboard/siswa')
+            ->where('nextStep.title', 'Belum ada pengajuan PKL')
+            ->has('flow.stages', 7));
+});
+
+it('M8.3-3: the Hubin dashboard carries metrics and the operational task cards', function () {
+    $user = User::factory()->create();
+    $user->assignRole(Role::Hubin->value);
+
+    $this->actingAs($user)
+        ->withSession(['active_role' => Role::Hubin->value])
+        ->get(route('beranda'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $inertia) => $inertia
+            ->component('dashboard/hubin')
+            ->has('tasks')
+            ->has('metrics')
+            ->has('stuck'));
+});

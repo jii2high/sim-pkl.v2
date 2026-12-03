@@ -16,6 +16,7 @@ use App\Http\Resources\Report\ReportQueueItemResource;
 use App\Models\Report;
 use App\Models\User;
 use App\Services\Scope\VisibleTo;
+use App\Services\Support\StuckDetector;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,18 +30,44 @@ use Inertia\Response;
  */
 class ReportQueueController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, StuckDetector $detector): Response
     {
+        $tab = $request->query('tab') === 'monitoring' ? 'monitoring' : 'antrean';
+
         $items = $this->baseQuery($request)
             ->where('status', ReportStatus::DalamPengesahan->value)
             ->where('current_step', ApprovalStep::Kaprog->value)
             ->orderBy('id')
             ->get();
 
+        $monitoring = [];
+
+        if ($tab === 'monitoring') {
+            $stuckIds = $detector->stuckReports()
+                ->map(fn (array $row): int => $row['report']->id)
+                ->all();
+
+            $monitoring = $this->baseQuery($request)
+                ->orderBy('id')
+                ->get()
+                ->map(fn (Report $report): array => [
+                    'id' => $report->id,
+                    'student' => $report->application->student->user->name,
+                    'company' => $report->application->companyPeriod->company->name,
+                    'status' => $report->status->value,
+                    'current_step' => $report->current_step?->value,
+                    'version_no' => (int) $report->versions->max('version_no'),
+                    'stuck' => in_array($report->id, $stuckIds, true),
+                ])
+                ->values()
+                ->all();
+        }
+
         return Inertia::render('kaprog/report/index', [
-            'tab' => 'antrean',
+            'tab' => $tab,
             'items' => ReportQueueItemResource::collection($items),
             'counts' => ['waiting' => $items->count()],
+            'monitoring' => $monitoring,
         ]);
     }
 

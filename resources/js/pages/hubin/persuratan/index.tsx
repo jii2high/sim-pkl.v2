@@ -1,14 +1,20 @@
 import { Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
-import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { copy } from '@/copy';
-import type { IssuedLetter, LetterGroup, PrincipalScan } from '@/types/letter';
+import type {
+    CertificableStudent,
+    CompletionLetter,
+    IssuedLetter,
+    LetterGroup,
+    PrincipalScan,
+} from '@/types/letter';
+import { SuratKeteranganTab } from './surat-keterangan-tab';
 import { SuratPengantarTab } from './surat-pengantar-tab';
 
 /**
  * Persuratan shell (DESIGN -> Hubin, Persuratan). Tab Surat Pengantar belongs
- * to task 4.2; the Surat Keterangan tab is the slot task 8.1 fills.
+ * to task 4.2; the Surat Keterangan tab is filled by task 8.1.
  */
 const tabs = [
     { value: 'pengantar', label: 'Surat Pengantar' },
@@ -21,12 +27,18 @@ export default function PersuratanIndex({
     letters,
     principalScan,
     nextNumber,
+    eligibleStudents,
+    completionLetters,
+    keteranganFormatReady,
 }: {
     tab: string;
     groups: LetterGroup[];
     letters: IssuedLetter[];
     principalScan: PrincipalScan | null;
     nextNumber: number;
+    eligibleStudents: CertificableStudent[];
+    completionLetters: CompletionLetter[];
+    keteranganFormatReady: boolean;
 }) {
     const active = tabs.some((item) => item.value === tab)
         ? tab
@@ -73,13 +85,12 @@ export default function PersuratanIndex({
                     </TabsContent>
 
                     <TabsContent value="keterangan" className="pt-4">
-                        <Card>
-                            <CardContent className="p-8 text-center text-body-sm text-muted-foreground">
-                                Surat Keterangan PKL terbit setelah nilai akhir
-                                siswa dirilis. Bagian ini disiapkan pada tahap
-                                berikutnya.
-                            </CardContent>
-                        </Card>
+                        <SuratKeteranganTab
+                            students={eligibleStudents}
+                            letters={completionLetters}
+                            principalScan={principalScan}
+                            formatReady={keteranganFormatReady}
+                        />
                     </TabsContent>
                 </Tabs>
             </div>

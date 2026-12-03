@@ -2,9 +2,14 @@ import { Head } from '@inertiajs/react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import { copy } from '@/copy';
-import type { ExternalLinkPerson, FallbackReport } from '@/types/external';
+import type {
+    ExternalLinkPerson,
+    FallbackReport,
+    StuckExternalReport,
+} from '@/types/external';
 import { FallbackTtdTab } from './fallback-ttd-tab';
 import { LinkEksternalTab } from './link-eksternal-tab';
+import { StepEksternalMacetTab } from './step-eksternal-macet-tab';
 
 const TABS = [
     { key: 'link', label: 'Link Eksternal' },
@@ -16,10 +21,12 @@ export default function HubinTindakLanjutIndex({
     tab,
     people,
     reports,
+    stuckReports,
 }: {
     tab: string;
     people: ExternalLinkPerson[];
     reports: FallbackReport[];
+    stuckReports: StuckExternalReport[];
 }) {
     const [active, setActive] = useState(tab);
 
@@ -58,10 +65,7 @@ export default function HubinTindakLanjutIndex({
                 {active === 'fallback' && <FallbackTtdTab reports={reports} />}
 
                 {active === 'macet' && (
-                    <p className="rounded-lg border border-dashed p-6 text-center text-body-sm text-muted-foreground">
-                        Pemantauan step eksternal macet tersedia pada tahap
-                        berikutnya.
-                    </p>
+                    <StepEksternalMacetTab reports={stuckReports} />
                 )}
             </div>
         </>

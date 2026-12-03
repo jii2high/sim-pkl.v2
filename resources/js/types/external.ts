@@ -35,3 +35,13 @@ export type FallbackReport = {
     version_no: number;
     signer: string | null;
 };
+
+export type StuckExternalReport = {
+    id: number;
+    student: string;
+    company: string;
+    step_no: number | null;
+    signer: string | null;
+    business_days: number;
+    last_reminded_at: string | null;
+};

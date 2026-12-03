@@ -3,27 +3,31 @@
 namespace App\Http\Controllers\Hubin;
 
 use App\Actions\External\ExternalSignerResolver;
+use App\Actions\Report\ResendExternalStepLink;
 use App\Enums\ApprovalStep;
 use App\Enums\ReportStatus;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\ExternalPerson;
 use App\Models\Report;
+use App\Models\User;
+use App\Services\Support\StuckDetector;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Hubin Tindak Lanjut (M6.3/M6.4): the Link Eksternal tab lists external
- * people and their active links; the Fallback TTD tab lists external steps that
- * Hubin can sign with wet-signature proof. Task 8.2 adds Step Eksternal Macet.
+ * Hubin Tindak Lanjut (M6.3/M6.4/M8.2): the Link Eksternal tab lists external
+ * people and their active links; Fallback TTD signs with wet-signature proof;
+ * Step Eksternal Macet lists waiting external steps and resends their link.
  */
 class TindakLanjutController extends Controller
 {
-    public function index(Request $request, ExternalSignerResolver $resolver): Response
+    public function index(Request $request, ExternalSignerResolver $resolver, StuckDetector $detector): Response
     {
-        abort_unless(Role::tryFrom((string) session('active_role')) === Role::Hubin, 403);
+        $this->assertHubin();
 
         $people = ExternalPerson::query()
             ->where('is_active', true)
@@ -74,6 +78,46 @@ class TindakLanjutController extends Controller
                 ])->values()->all(),
             ])->values()->all(),
             'reports' => $reports,
+            'stuckReports' => $detector->stuckExternalSteps()
+                ->map(function (array $row) use ($resolver): array {
+                    $current = $row['report']->current_step;
+
+                    return [
+                        'id' => $row['report']->id,
+                        'student' => $row['report']->application->student->user->name,
+                        'company' => $row['report']->application->companyPeriod->company->name,
+                        'step_no' => $current?->value,
+                        'signer' => $current instanceof ApprovalStep
+                            ? $resolver->forApplication($row['report']->application, $current)?->full_name
+                            : null,
+                        'business_days' => $row['business_days'],
+                        'last_reminded_at' => $row['approval']->last_reminded_at?->toIso8601String(),
+                    ];
+                })
+                ->values()
+                ->all(),
         ]);
+    }
+
+    public function resend(Request $request, Report $report, ResendExternalStepLink $resend): RedirectResponse
+    {
+        $this->assertHubin();
+
+        /** @var User $actor */
+        $actor = $request->user();
+
+        $resend->handle($report, $actor);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Tautan baru dikirim ke penanda tangan.',
+        ]);
+
+        return back();
+    }
+
+    private function assertHubin(): void
+    {
+        abort_unless(Role::tryFrom((string) session('active_role')) === Role::Hubin, 403);
     }
 }

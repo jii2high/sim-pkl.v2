@@ -56,6 +56,16 @@ export type ReportQueueItem = {
     legit_at: string | null;
 };
 
+export type ReportMonitoringRow = {
+    id: number;
+    student: string;
+    company: string;
+    status: string;
+    current_step: number | null;
+    version_no: number;
+    stuck: boolean;
+};
+
 export type ReportSignatureRow = {
     step_no: number;
     label: string;

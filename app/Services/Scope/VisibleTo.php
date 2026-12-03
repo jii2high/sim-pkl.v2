@@ -91,6 +91,7 @@ final class VisibleTo
             Role::Kaprog => Application::query()->whereIn('major_id', $this->majorIds()),
             Role::WaliKelas => Application::query()->whereIn('classroom_id', $this->classroomIds()),
             Role::GuruPembimbing => Application::query()->whereIn('id', $this->supervisedApplicationIds()),
+            Role::Hubin => Application::query(),
             default => Application::query()->whereKey(0),
         };
     }
@@ -155,6 +156,34 @@ final class VisibleTo
         sort($ids);
 
         return $ids;
+    }
+
+    /**
+     * Students the active role may open in the student detail screen (M8.3,
+     * BR-83). Siswa sees their own record; Walas by class; Kaprog and Guru via
+     * applications in their scope; Hubin sees every student.
+     *
+     * @return Builder<Student>
+     */
+    public function students(): Builder
+    {
+        return match ($this->role) {
+            Role::Siswa => Student::query()->whereKey($this->studentId() ?? 0),
+            Role::WaliKelas => Student::query()->whereHas(
+                'enrollments',
+                fn (Builder $query): Builder => $query->whereIn('classroom_id', $this->classroomIds()),
+            ),
+            Role::Kaprog => Student::query()->whereHas(
+                'applications',
+                fn (Builder $query): Builder => $query->whereIn('major_id', $this->majorIds()),
+            ),
+            Role::GuruPembimbing => Student::query()->whereHas(
+                'applications',
+                fn (Builder $query): Builder => $query->whereIn('id', $this->supervisedApplicationIds()),
+            ),
+            Role::Hubin => Student::query(),
+            default => Student::query()->whereKey(0),
+        };
     }
 
     /**

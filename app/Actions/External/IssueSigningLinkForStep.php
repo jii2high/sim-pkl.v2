@@ -24,7 +24,7 @@ final class IssueSigningLinkForStep
         private readonly ApplicationRecipients $recipients,
     ) {}
 
-    public function handle(Report $report, ApprovalStep $step, ?User $actor = null): void
+    public function handle(Report $report, ApprovalStep $step, ?User $actor = null, ?string $reason = null): void
     {
         if (! in_array($step, [ApprovalStep::PembimbingIndustri, ApprovalStep::KepalaIndustri], true)) {
             return;
@@ -59,7 +59,7 @@ final class IssueSigningLinkForStep
             ExternalLinkKind::ReportSigning,
             $person,
             $issuer,
-            reason: 'Rantai 5-TTD langkah '.$step->value,
+            reason: $reason ?? 'Rantai 5-TTD langkah '.$step->value,
         );
     }
 }

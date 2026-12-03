@@ -47,3 +47,30 @@ export type StudentDocument = {
     replaced_by: string | null;
     download_url: string;
 };
+
+export type CertificableStudent = {
+    id: number;
+    student: string;
+    nis: string;
+    classroom: string;
+    major: string;
+    company: string;
+    final_score: string;
+    is_pass: boolean | null;
+};
+
+export type CompletionLetter = {
+    id: number;
+    number: string;
+    status: string;
+    issued_at: string;
+    student: string | null;
+    nis: string | null;
+    classroom: string | null;
+    major: string | null;
+    company: string | null;
+    final_score: string | null;
+    is_pass: boolean | null;
+    replaced_by: string | null;
+    download_url: string;
+};

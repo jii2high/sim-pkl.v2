@@ -8,6 +8,7 @@ use App\Http\Controllers\Hubin\AcademicYear\ImportController;
 use App\Http\Controllers\Hubin\Account\AccountController;
 use App\Http\Controllers\Hubin\Account\StaffAccountController;
 use App\Http\Controllers\Hubin\Account\StudentAccountController;
+use App\Http\Controllers\Hubin\CompletionLetterController;
 use App\Http\Controllers\Hubin\ExternalLinkController;
 use App\Http\Controllers\Hubin\FallbackController;
 use App\Http\Controllers\Hubin\FaqController as HubinFaqController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\Hubin\MasterData\CompanyController;
 use App\Http\Controllers\Hubin\MasterData\ExaminerController;
 use App\Http\Controllers\Hubin\MasterData\SignerController;
 use App\Http\Controllers\Hubin\PersuratanController;
+use App\Http\Controllers\Hubin\ReportController as HubinReportController;
 use App\Http\Controllers\Hubin\TindakLanjutController;
 use App\Http\Controllers\Kaprog\ApplicationAcceptanceController;
 use App\Http\Controllers\Kaprog\ApplicationVerificationController;
@@ -35,6 +37,7 @@ use App\Http\Controllers\Shared\AssignmentLetterPageController;
 use App\Http\Controllers\Shared\DefensePageController;
 use App\Http\Controllers\Shared\GuidancePageController;
 use App\Http\Controllers\Shared\ReportPageController;
+use App\Http\Controllers\Shared\StudentDetailController;
 use App\Http\Controllers\Student\ApplicationController as StudentApplicationController;
 use App\Http\Controllers\Student\CompanySearchController;
 use App\Http\Controllers\Student\DocumentController;
@@ -46,6 +49,7 @@ use App\Http\Controllers\Teacher\IndustryAssessmentController as TeacherIndustry
 use App\Http\Controllers\Teacher\ReportApprovalController as TeacherReportApprovalController;
 use App\Http\Controllers\Teacher\VisitationDocumentController;
 use App\Http\Controllers\Walas\GateController;
+use App\Http\Controllers\Walas\MonitoringController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -294,11 +298,17 @@ Route::middleware(['auth', 'active_role', 'can:letter.issue'])->group(function (
         ->name('persuratan.introduction.store');
     Route::post('persuratan/surat-pengantar/seri', [IntroductionLetterController::class, 'storeSeries'])
         ->name('persuratan.introduction.series');
+
+    // M8.1 — Surat Keterangan PKL for students whose final grade is released.
+    Route::post('persuratan/surat-keterangan/{application}', [CompletionLetterController::class, 'store'])
+        ->name('persuratan.completion.store');
 });
 
 Route::middleware(['auth', 'active_role', 'can:letter.revoke_reissue'])->group(function (): void {
     Route::post('persuratan/surat-pengantar/{group}/batalkan', [IntroductionLetterController::class, 'cancel'])
         ->name('persuratan.introduction.cancel');
+    Route::post('persuratan/surat-keterangan/{letter}/terbit-ulang', [CompletionLetterController::class, 'reissue'])
+        ->name('persuratan.completion.reissue');
 });
 
 Route::middleware(['auth', 'active_role'])->group(function (): void {
@@ -370,12 +380,26 @@ Route::middleware(['auth', 'active_role', 'can:link.reissue'])->group(function (
         ->name('external-links.issue');
     Route::post('tindak-lanjut/link/{link}/cabut', [ExternalLinkController::class, 'revoke'])
         ->name('external-links.revoke');
+    Route::post('tindak-lanjut/laporan/{report}/kirim-ulang', [TindakLanjutController::class, 'resend'])
+        ->name('report.external.resend');
 });
 
 // M6.4 — Hubin fallback: mark an external step valid with wet-signature proof.
 Route::middleware(['auth', 'active_role', 'can:fallback.sign'])->group(function (): void {
     Route::post('tindak-lanjut/laporan/{report}/fallback', [FallbackController::class, 'store'])
         ->name('report.fallback');
+});
+
+// M8.4 — Hubin Laporan: synchronous accreditation export and the read-only
+// audit log. Both are Hubin-only through the permission map.
+Route::middleware(['auth', 'active_role', 'can:export.run'])->group(function (): void {
+    Route::get('laporan/ekspor', [HubinReportController::class, 'export'])
+        ->name('export.accreditation');
+});
+
+Route::middleware(['auth', 'active_role', 'can:audit.view'])->group(function (): void {
+    Route::get('laporan/audit', [HubinReportController::class, 'audit'])
+        ->name('audit.index');
 });
 
 // M7.1 — assessment forms. `/penilaian` is shared: Kaprog opens the editor,
@@ -456,6 +480,15 @@ Route::middleware(['auth', 'active_role', 'can:grade.unlock'])->group(function (
 Route::middleware(['auth', 'active_role'])->group(function (): void {
     Route::get('nilai', [StudentGradeController::class, 'index'])
         ->name('grades.index');
+});
+
+// M8.3 — Walas monitoring and the shared student detail screen. Access is
+// checked with `VisibleTo` inside the controllers (uniform 404 out of scope).
+Route::middleware(['auth', 'active_role'])->group(function (): void {
+    Route::get('monitoring', [MonitoringController::class, 'index'])
+        ->name('monitoring.index');
+    Route::get('detail-siswa/{student}', StudentDetailController::class)
+        ->name('students.show');
 });
 
 Route::middleware(['auth', 'active_role', 'can:assessment_form.print'])->group(function (): void {
