@@ -145,12 +145,13 @@ it('M2.4-1: only Hubin can manage FAQ and a save is audited', function () {
     $this->assertDatabaseHas('audit_logs', ['action' => 'faq.create']);
 })->group('M2.4-1');
 
-it('M2.4-2: the motion module gates reduced motion before importing gsap or lenis', function () {
+it('M2.4-2: the public motion module defers gsap and lenis and follows the animation preference', function () {
     $source = file_get_contents(resource_path('js/lib/public-motion.ts'));
 
     expect($source)
-        ->toContain('prefers-reduced-motion: reduce')
+        ->toContain('useMotion')
         ->toContain("import('gsap')")
+        ->toContain("import('gsap/ScrollTrigger')")
         ->toContain("import('lenis')")
         ->not->toMatch("/^import .* from ['\"]gsap['\"]/m")
         ->not->toMatch("/^import .* from ['\"]lenis['\"]/m");

@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import { EmptyState } from '@/components/empty-state';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -70,9 +71,7 @@ function FallbackCard({ report }: { report: FallbackReport }) {
 export function FallbackTtdTab({ reports }: { reports: FallbackReport[] }) {
     if (reports.length === 0) {
         return (
-            <p className="rounded-lg border border-dashed p-6 text-center text-body-sm text-muted-foreground">
-                Tidak ada langkah eksternal yang menunggu.
-            </p>
+            <EmptyState>Tidak ada langkah eksternal yang menunggu.</EmptyState>
         );
     }
 

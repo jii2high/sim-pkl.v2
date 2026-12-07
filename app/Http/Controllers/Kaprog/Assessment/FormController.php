@@ -2,15 +2,24 @@
 
 namespace App\Http\Controllers\Kaprog\Assessment;
 
+use App\Actions\Assessment\DeleteForm;
 use App\Actions\Assessment\DuplicateForm;
 use App\Actions\Assessment\SaveForm;
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Assessment\DuplicateFormRequest;
 use App\Http\Requests\Assessment\SaveFormRequest;
+use App\Http\Resources\Assessment\AssessmentFormResource;
+use App\Models\AcademicYear;
 use App\Models\AssessmentForm;
+use App\Models\Major;
 use App\Models\User;
+use App\Services\Scope\VisibleTo;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Inertia\Response;
 
 /**
  * BR-44: write side of the Formulir tab. Every method flashes a toast and
@@ -52,6 +61,82 @@ class FormController extends Controller
         $copy = $duplicate->handle($form, $this->duplicatePayload($request->validated()), $actor);
 
         return $this->saved($copy, 'Salinan formulir dibuat.');
+    }
+
+    public function edit(Request $request, AssessmentForm $form): Response
+    {
+        $this->assertScope($form);
+
+        $form->load(['major', 'academicYear', 'sections.items'])
+            ->loadCount('submissions');
+
+        return Inertia::render('kaprog/assessment/form', [
+            'form' => (new AssessmentFormResource($form))->resolve($request),
+            'majors' => $this->majors($request),
+            'years' => $this->years(),
+        ]);
+    }
+
+    public function preview(Request $request, AssessmentForm $form): Response
+    {
+        $this->assertScope($form);
+
+        $form->load(['major', 'academicYear', 'sections.items']);
+
+        return Inertia::render('kaprog/assessment/preview', [
+            'form' => (new AssessmentFormResource($form))->resolve($request),
+        ]);
+    }
+
+    public function destroy(AssessmentForm $form, DeleteForm $delete): RedirectResponse
+    {
+        $this->assertScope($form);
+
+        $delete->handle($form);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Formulir dihapus.',
+        ]);
+
+        return to_route('assessment.index', ['tab' => 'formulir']);
+    }
+
+    private function assertScope(AssessmentForm $form): void
+    {
+        /** @var User|null $user */
+        $user = request()->user();
+
+        abort_unless($user !== null, 403);
+
+        abort_unless(
+            in_array($form->major_id, (new VisibleTo($user, Role::Kaprog))->majorIds(), true),
+            404,
+        );
+    }
+
+    /**
+     * @return Collection<int, Major>
+     */
+    private function majors(Request $request): Collection
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        return Major::query()
+            ->whereIn('id', (new VisibleTo($user, Role::Kaprog))->majorIds())
+            ->orderBy('name')
+            ->get(['id', 'code', 'name']);
+    }
+
+    /**
+     * @return Collection<int, AcademicYear>
+     */
+    private function years(): Collection
+    {
+        return AcademicYear::query()
+            ->orderByDesc('starts_on')
+            ->get(['id', 'name', 'is_current']);
     }
 
     /**
@@ -130,9 +215,6 @@ class FormController extends Controller
     {
         Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
 
-        return to_route('assessment.index', [
-            'tab' => 'formulir',
-            'form' => $form->id,
-        ]);
+        return to_route('assessment.forms.edit', $form->id);
     }
 }

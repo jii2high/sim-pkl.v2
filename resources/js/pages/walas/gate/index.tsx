@@ -2,6 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import { Building2, UserRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { BulkResultItem } from '@/components/bulk-result';
+import { EmptyState } from '@/components/empty-state';
 import Heading from '@/components/heading';
 import { QuotaIndicator } from '@/components/applications/quota-indicator';
 import { StatusBadge } from '@/components/status-badge';
@@ -72,9 +73,9 @@ export default function WalasGateIndex({
                 </p>
 
                 {items.length === 0 ? (
-                    <p className="rounded-lg border border-dashed p-6 text-center text-body-sm text-muted-foreground">
+                    <EmptyState>
                         Tidak ada pengajuan yang menunggu tanda tanganmu.
-                    </p>
+                    </EmptyState>
                 ) : (
                     <div className="space-y-3">
                         {items.map((item) => (

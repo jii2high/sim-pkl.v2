@@ -2,6 +2,7 @@ import { Head } from '@inertiajs/react';
 import { MetricCard } from '@/components/dashboard/metric-card';
 import { StuckList } from '@/components/dashboard/stuck-list';
 import { TaskCard } from '@/components/dashboard/task-card';
+import Heading from '@/components/heading';
 import { copy } from '@/copy';
 import type { DashboardProps } from '@/types/dashboard';
 
@@ -14,19 +15,17 @@ export default function HubinDashboard({
         <>
             <Head title={copy.nav.dashboard} />
             <div className="space-y-6">
-                <div className="space-y-1">
-                    <h1 className="text-headline-lg">{copy.nav.dashboard}</h1>
-                    <p className="text-body-md text-muted-foreground">
-                        Metrik sekolah, daftar macet, dan tugas operasional.
-                    </p>
-                </div>
+                <Heading
+                    title={copy.nav.dashboard}
+                    description="Metrik sekolah, daftar macet, dan tugas operasional."
+                />
 
                 {metrics && (
                     <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                         <MetricCard
                             value={metrics.stuck}
                             label="Macet"
-                            hint="Pengajuan dan laporan (M3)"
+                            hint="Pengajuan dan laporan melewati ambang hari kerja"
                         />
                         <MetricCard
                             value={metrics.applications['sedang_pkl'] ?? 0}

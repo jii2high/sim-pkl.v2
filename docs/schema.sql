@@ -274,6 +274,41 @@ CREATE TABLE company_periods (
         REFERENCES academic_years (id) ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+-- Usulan perusahaan dari siswa; Hubin memverifikasi sebelum menjadi Perusahaan (BR-101, BR-102).
+CREATE TABLE company_proposals (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    student_id BIGINT UNSIGNED NOT NULL,
+    academic_year_id BIGINT UNSIGNED NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    address VARCHAR(255) NULL,
+    phone VARCHAR(40) NULL,
+    email VARCHAR(150) NULL,
+    contact_name VARCHAR(150) NULL,
+    contact_phone VARCHAR(40) NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'menunggu',
+    review_note VARCHAR(500) NULL,
+    reviewed_by BIGINT UNSIGNED NULL,
+    reviewed_at DATETIME NULL,
+    company_id BIGINT UNSIGNED NULL,
+    company_period_id BIGINT UNSIGNED NULL,
+    created_at DATETIME NULL,
+    updated_at DATETIME NULL,
+    PRIMARY KEY (id),
+    KEY idx_company_proposals_student_year (student_id, academic_year_id, status),
+    KEY idx_company_proposals_status (status),
+    CONSTRAINT fk_company_proposals_student FOREIGN KEY (student_id)
+        REFERENCES students (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    CONSTRAINT fk_company_proposals_year FOREIGN KEY (academic_year_id)
+        REFERENCES academic_years (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    CONSTRAINT fk_company_proposals_reviewer FOREIGN KEY (reviewed_by)
+        REFERENCES users (id) ON DELETE SET NULL ON UPDATE RESTRICT,
+    CONSTRAINT fk_company_proposals_company FOREIGN KEY (company_id)
+        REFERENCES companies (id) ON DELETE SET NULL ON UPDATE RESTRICT,
+    CONSTRAINT fk_company_proposals_period FOREIGN KEY (company_period_id)
+        REFERENCES company_periods (id) ON DELETE SET NULL ON UPDATE RESTRICT,
+    CONSTRAINT chk_company_proposal_status CHECK (status IN ('menunggu', 'divalidasi', 'ditolak'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 -- ---------------------------------------------------------------------------
 -- 03. REGISTRI BERKAS PRIVAT
 -- ---------------------------------------------------------------------------
@@ -915,6 +950,7 @@ CREATE TABLE defense_schedules (
     room VARCHAR(120) NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'scheduled',
     attempt_no TINYINT UNSIGNED NOT NULL DEFAULT 1,
+    session_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,  -- urutan tampil siswa dalam satu sesi sidang
     rescheduled_from_id BIGINT UNSIGNED NULL,
     scheduled_by BIGINT UNSIGNED NOT NULL,
     active_application_id BIGINT UNSIGNED GENERATED ALWAYS AS

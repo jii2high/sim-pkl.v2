@@ -36,6 +36,12 @@ return Application::configure(basePath: dirname(__DIR__))
             'active_role' => ActiveRole::class,
             'external' => ExternalAccess::class,
         ]);
+
+        // An already-authenticated visitor hitting /login (or any guest-only
+        // route) goes to the role inbox, not the landing page. Without this,
+        // `RedirectIfAuthenticated` falls back to the route named `home`, which
+        // is `/` — the public landing page.
+        $middleware->redirectUsersTo('/beranda');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { EmptyState } from '@/components/empty-state';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { ApprovalStepper } from '@/components/report/approval-stepper';
@@ -68,10 +69,10 @@ export default function StudentReportIndex({
         return (
             <>
                 <Head title={copy.nav.laporan} />
-                <Heading title={copy.nav.laporan} />
-                <p className="rounded-lg border border-dashed p-6 text-center text-body-sm text-muted-foreground">
-                    Belum ada pengajuan PKL aktif.
-                </p>
+                <div className="space-y-6">
+                    <Heading title={copy.nav.laporan} />
+                    <EmptyState>Belum ada pengajuan PKL aktif.</EmptyState>
+                </div>
             </>
         );
     }
@@ -118,10 +119,10 @@ export default function StudentReportIndex({
                 )}
 
                 {status === 'menunggu_bagian_akhir' && (
-                    <p className="rounded-lg border border-dashed p-6 text-center text-body-sm text-muted-foreground">
+                    <EmptyState>
                         Tandai Bagian Akhir di menu Bimbingan sebelum mengunggah
                         laporan final.
-                    </p>
+                    </EmptyState>
                 )}
 
                 {report !== null && !awaitingFinalUpload && (

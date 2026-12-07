@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -108,9 +109,9 @@ export function AuditLogTab({
             </form>
 
             {logs.data.length === 0 ? (
-                <p className="rounded-lg border border-dashed p-6 text-center text-body-sm text-muted-foreground">
+                <EmptyState>
                     Tidak ada catatan audit pada filter ini.
-                </p>
+                </EmptyState>
             ) : (
                 <Card className="gap-0 overflow-x-auto py-0">
                     <table className="w-full text-body-sm">

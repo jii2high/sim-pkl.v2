@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { AlertTriangle, Award, FileText, GraduationCap } from 'lucide-react';
 import { useState } from 'react';
+import { EmptyState } from '@/components/empty-state';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -74,10 +75,10 @@ export function SuratKeteranganTab({
                 </div>
 
                 {students.length === 0 ? (
-                    <p className="rounded-lg border border-dashed p-6 text-center text-body-sm text-muted-foreground">
+                    <EmptyState>
                         Belum ada siswa dengan nilai akhir dirilis yang belum
                         memiliki surat keterangan.
-                    </p>
+                    </EmptyState>
                 ) : (
                     <Card className="gap-0 py-0">
                         <ul className="divide-y">
@@ -138,9 +139,9 @@ export function SuratKeteranganTab({
                 </h3>
 
                 {letters.length === 0 ? (
-                    <p className="rounded-lg border border-dashed p-6 text-center text-body-sm text-muted-foreground">
+                    <EmptyState>
                         Belum ada surat keterangan yang diterbitkan.
-                    </p>
+                    </EmptyState>
                 ) : (
                     <Card className="gap-0 py-0">
                         <ul className="divide-y">

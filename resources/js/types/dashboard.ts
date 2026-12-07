@@ -20,20 +20,29 @@ export type DashboardMetrics = {
 };
 
 export type NextStep = {
+    status: string | null;
     title: string;
     description: string;
     actionLabel: string;
     actionHref: string;
 };
 
-export type FlowMapData = {
-    stages: string[];
-    current: string;
+export type FlowStage = {
+    key: string;
+    label: string;
+    state: 'done' | 'current' | 'pending';
 };
 
-export type FaqItem = {
-    question: string;
-    answer: string;
+export type FlowMapData = {
+    current: string;
+    stages: FlowStage[];
+};
+
+export type DashboardNotice = {
+    kind: 'info' | 'warning' | 'error';
+    title: string;
+    description: string;
+    href: string;
 };
 
 export type DashboardProps = {
@@ -44,9 +53,9 @@ export type DashboardProps = {
     stageCounts: Record<string, number>;
     nextStep: NextStep | null;
     flow: FlowMapData | null;
+    notices: DashboardNotice[];
     supervisor: { name: string } | null;
     company: { name: string } | null;
-    faq: FaqItem[];
     hubinContact: string;
 };
 

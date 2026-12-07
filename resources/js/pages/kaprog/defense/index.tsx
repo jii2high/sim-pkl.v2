@@ -5,29 +5,30 @@ import { copy } from '@/copy';
 import type {
     DefensePoolRow,
     DefenseScheduleRow,
+    DefenseSessionRow,
     ExaminerOption,
 } from '@/types/defense';
 import type { GradeRow } from '@/types/grade';
 import { JadwalTab } from './jadwal-tab';
-import { NilaiTab } from './nilai-tab';
-import { PoolTab } from './pool-tab';
+import { SiswaTab } from './siswa-tab';
 
 const tabs = [
-    { value: 'pool', label: copy.defense.pool },
-    { value: 'jadwal', label: copy.defense.jadwal },
-    { value: 'nilai', label: copy.defense.nilai },
+    { value: 'siswa', label: 'Siswa' },
+    { value: 'jadwal', label: 'Jadwal' },
 ];
 
 export default function KaprogDefenseIndex({
-    tab = 'pool',
+    tab = 'siswa',
     pool,
     schedules,
+    sessions,
     examiners,
     nilai,
 }: {
     tab?: string;
     pool: DefensePoolRow[];
     schedules: DefenseScheduleRow[];
+    sessions: DefenseSessionRow[];
     examiners: ExaminerOption[];
     nilai: GradeRow[];
 }) {
@@ -38,7 +39,7 @@ export default function KaprogDefenseIndex({
             <div className="space-y-6">
                 <Heading
                     title={copy.defense.title}
-                    description={copy.defense.description}
+                    description="Kelola kelayakan sidang, jadwal, penguji, dan nilai jurusanmu."
                 />
 
                 <Tabs value={tab}>
@@ -62,19 +63,17 @@ export default function KaprogDefenseIndex({
                         ))}
                     </TabsList>
 
-                    <TabsContent value="pool" className="pt-4">
-                        <PoolTab pool={pool} examiners={examiners} />
-                    </TabsContent>
-
-                    <TabsContent value="jadwal" className="pt-4">
-                        <JadwalTab
+                    <TabsContent value="siswa" className="pt-4">
+                        <SiswaTab
+                            nilai={nilai}
+                            pool={pool}
                             schedules={schedules}
                             examiners={examiners}
                         />
                     </TabsContent>
 
-                    <TabsContent value="nilai" className="pt-4">
-                        <NilaiTab rows={nilai} />
+                    <TabsContent value="jadwal" className="pt-4">
+                        <JadwalTab sessions={sessions} />
                     </TabsContent>
                 </Tabs>
             </div>

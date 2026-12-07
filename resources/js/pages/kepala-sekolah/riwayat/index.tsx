@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react';
+import { EmptyState } from '@/components/empty-state';
 import Heading from '@/components/heading';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { copy } from '@/copy';
@@ -20,9 +21,7 @@ export default function KepsekRiwayatIndex({
                 />
 
                 {items.length === 0 ? (
-                    <p className="rounded-lg border border-dashed p-6 text-center text-body-sm text-muted-foreground">
-                        Belum ada laporan yang sah.
-                    </p>
+                    <EmptyState>Belum ada laporan yang sah.</EmptyState>
                 ) : (
                     <div className="space-y-3">
                         {items.map((item) => (

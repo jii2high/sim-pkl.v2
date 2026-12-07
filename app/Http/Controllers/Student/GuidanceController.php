@@ -59,13 +59,17 @@ class GuidanceController extends Controller
 
         $replied = $entries->whereNotNull('replied_at')->whereNull('archived_at')->count();
         $report = Report::query()->where('application_id', $application->id)->first();
+        $supervisor = $application->supervisorAssignments()
+            ->whereNull('ended_at')
+            ->with('teacherUser')
+            ->first()?->teacherUser;
 
         return Inertia::render('student/guidance/index', [
             'application' => [
                 'id' => $application->id,
                 'status' => $application->status->value,
                 'company' => $application->companyPeriod->company->name,
-                'supervisor' => null,
+                'supervisor' => $supervisor instanceof User ? $supervisor->name : null,
             ],
             'entries' => GuidanceEntryResource::collection($entries)->resolve($request),
             'summary' => [

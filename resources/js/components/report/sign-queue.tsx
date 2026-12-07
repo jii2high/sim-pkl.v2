@@ -2,6 +2,7 @@ import { router, useForm } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import type { BulkResultItem } from '@/components/bulk-result';
 import { BulkResult } from '@/components/bulk-result';
+import { EmptyState } from '@/components/empty-state';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -67,11 +68,7 @@ export function SignQueue({
     };
 
     if (items.length === 0) {
-        return (
-            <p className="rounded-lg border border-dashed p-6 text-center text-body-sm text-muted-foreground">
-                {emptyText}
-            </p>
-        );
+        return <EmptyState>{emptyText}</EmptyState>;
     }
 
     return (

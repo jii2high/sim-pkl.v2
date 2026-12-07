@@ -12,8 +12,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Report\ApproveStepRequest;
 use App\Http\Requests\Report\BulkApproveReportRequest;
 use App\Http\Requests\Report\RejectStepRequest;
-use App\Http\Resources\Report\ReportQueueItemResource;
 use App\Models\Report;
+use App\Models\ReportApproval;
 use App\Models\User;
 use App\Services\Scope\VisibleTo;
 use App\Services\Support\StuckDetector;
@@ -24,51 +24,110 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Kaprog Laporan -> Antrean TTD 2 (M6.2): the reports of the Kaprog's majors
- * waiting at step 2. Bulk signing runs one ApproveStep per report so a report
- * that fails the order check never discards the others (BR-30, AC-29).
+ * Kaprog Laporan (M6.2, M8.3): one table of every report in the Kaprog's
+ * majors. Only a report waiting at step 2 exposes the action menu (Detail,
+ * Revisi, Verifikasi); other rows show a dash.
  */
 class ReportQueueController extends Controller
 {
     public function index(Request $request, StuckDetector $detector): Response
     {
-        $tab = $request->query('tab') === 'monitoring' ? 'monitoring' : 'antrean';
-
-        $items = $this->baseQuery($request)
-            ->where('status', ReportStatus::DalamPengesahan->value)
-            ->where('current_step', ApprovalStep::Kaprog->value)
-            ->orderBy('id')
-            ->get();
-
-        $monitoring = [];
-
-        if ($tab === 'monitoring') {
-            $stuckIds = $detector->stuckReports()
+        $stuckIds = array_values(
+            $detector->stuckReports()
                 ->map(fn (array $row): int => $row['report']->id)
-                ->all();
+                ->all(),
+        );
 
-            $monitoring = $this->baseQuery($request)
-                ->orderBy('id')
-                ->get()
-                ->map(fn (Report $report): array => [
-                    'id' => $report->id,
-                    'student' => $report->application->student->user->name,
-                    'company' => $report->application->companyPeriod->company->name,
-                    'status' => $report->status->value,
-                    'current_step' => $report->current_step?->value,
-                    'version_no' => (int) $report->versions->max('version_no'),
-                    'stuck' => in_array($report->id, $stuckIds, true),
-                ])
-                ->values()
-                ->all();
-        }
+        $paginator = $this->baseQuery($request)
+            ->with('versions.file')
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        $rows = $paginator->getCollection()
+            ->map(fn (Report $report): array => $this->row($report, $stuckIds))
+            ->values();
 
         return Inertia::render('kaprog/report/index', [
-            'tab' => $tab,
-            'items' => ReportQueueItemResource::collection($items),
-            'counts' => ['waiting' => $items->count()],
-            'monitoring' => $monitoring,
+            'rows' => [
+                'data' => $rows->all(),
+                'links' => [
+                    'first' => $paginator->url(1),
+                    'last' => $paginator->url($paginator->lastPage()),
+                    'prev' => $paginator->previousPageUrl(),
+                    'next' => $paginator->nextPageUrl(),
+                ],
+                'meta' => [
+                    'current_page' => $paginator->currentPage(),
+                    'from' => $paginator->firstItem(),
+                    'last_page' => $paginator->lastPage(),
+                    'links' => $paginator->linkCollection()->all(),
+                    'per_page' => $paginator->perPage(),
+                    'to' => $paginator->lastItem(),
+                    'total' => $paginator->total(),
+                ],
+            ],
+            'waitingCount' => $this->baseQuery($request)
+                ->where('status', ReportStatus::DalamPengesahan->value)
+                ->where('current_step', ApprovalStep::Kaprog->value)
+                ->count(),
         ]);
+    }
+
+    /**
+     * @param  list<int>  $stuckIds
+     * @return array<string, mixed>
+     */
+    private function row(Report $report, array $stuckIds): array
+    {
+        $latest = $report->versions->sortByDesc('version_no')->first();
+        $file = $latest?->file;
+        $step = $report->current_step;
+
+        return [
+            'id' => $report->id,
+            'student' => [
+                'name' => $report->application->student->user->name,
+                'nis' => $report->application->student->nis,
+            ],
+            'classroom' => $report->application->classroom->name,
+            'major' => $report->application->major->name,
+            'company' => $report->application->companyPeriod->company->name,
+            'status' => $report->status->value,
+            'current_step' => $step?->value,
+            'step_role' => $step === null ? null : $this->stepLabel($step),
+            'version_no' => $latest?->version_no,
+            'latest_note' => $this->latestNote($report),
+            'stuck' => in_array($report->id, $stuckIds, true),
+            'file' => $file === null ? null : [
+                'name' => $file->original_name,
+                'extension' => $file->extension,
+                'url' => route('files.show', ['file' => $file->uuid]),
+                'preview_url' => route('files.show', ['file' => $file->uuid]),
+            ],
+            'can_review' => $report->status === ReportStatus::DalamPengesahan
+                && $step === ApprovalStep::Kaprog,
+        ];
+    }
+
+    private function latestNote(Report $report): ?string
+    {
+        return $report->approvals
+            ->where('status', 'rejected')
+            ->sortByDesc(fn (ReportApproval $approval): int => $approval->step_no->value)
+            ->first()
+            ?->latest_note;
+    }
+
+    private function stepLabel(ApprovalStep $step): string
+    {
+        return match ($step) {
+            ApprovalStep::GuruPembimbing => 'Guru Pembimbing',
+            ApprovalStep::Kaprog => 'Kaprog',
+            ApprovalStep::PembimbingIndustri => 'Pembimbing Industri',
+            ApprovalStep::KepalaIndustri => 'Kepala Industri',
+            ApprovalStep::KepalaSekolah => 'Kepala Sekolah',
+        };
     }
 
     public function approve(ApproveStepRequest $request, int $report, ApproveStep $approve): RedirectResponse

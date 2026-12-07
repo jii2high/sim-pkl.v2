@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { TaskCard } from '@/components/dashboard/task-card';
+import Heading from '@/components/heading';
 import { Card, CardContent } from '@/components/ui/card';
 import { copy } from '@/copy';
 import type { DashboardProps } from '@/types/dashboard';
@@ -21,12 +22,10 @@ export default function WaliKelasDashboard({
         <>
             <Head title={copy.nav.dashboard} />
             <div className="space-y-6">
-                <div className="space-y-1">
-                    <h1 className="text-headline-lg">{copy.nav.dashboard}</h1>
-                    <p className="text-body-md text-muted-foreground">
-                        Antrean gate dan sebaran siswa kelasmu.
-                    </p>
-                </div>
+                <Heading
+                    title={copy.nav.dashboard}
+                    description="Antrean gate dan sebaran siswa kelasmu."
+                />
 
                 <div className="grid gap-3 sm:grid-cols-2">
                     {tasks.map((task) => (

@@ -36,14 +36,20 @@ export function DefenseFormDialog({
     examiners,
     schedule,
     action,
+    open: controlledOpen,
+    onOpenChange,
 }: {
-    trigger: React.ReactNode;
+    trigger?: React.ReactNode;
     applicationId?: number;
     examiners: ExaminerOption[];
     schedule?: DefenseScheduleRow;
     action?: 'update' | 'retake' | 'absent';
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
 }) {
-    const [open, setOpen] = useState(false);
+    const [internalOpen, setInternalOpen] = useState(false);
+    const open = controlledOpen ?? internalOpen;
+    const setOpen = onOpenChange ?? setInternalOpen;
 
     const form = useForm<Payload>({
         application_id: applicationId ?? null,
@@ -91,7 +97,9 @@ export function DefenseFormDialog({
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>{trigger}</DialogTrigger>
+            {trigger !== undefined && (
+                <DialogTrigger asChild>{trigger}</DialogTrigger>
+            )}
             <DialogContent className="sm:max-w-lg">
                 <DialogHeader>
                     <DialogTitle>

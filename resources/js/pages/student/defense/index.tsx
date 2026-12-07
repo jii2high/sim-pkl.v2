@@ -1,7 +1,7 @@
 import { Head } from '@inertiajs/react';
 import { Check, X } from 'lucide-react';
 import Heading from '@/components/heading';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/status-badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { copy } from '@/copy';
 import type { StudentDefense } from '@/types/defense';
@@ -16,17 +16,6 @@ function CheckItem({ label, ok }: { label: string; ok: boolean }) {
             )}
             {label}
         </span>
-    );
-}
-
-function statusLabel(status: string): string {
-    return (
-        {
-            scheduled: 'Terjadwal',
-            completed: 'Selesai',
-            absent: 'Tidak hadir',
-            cancelled: 'Dibatalkan',
-        }[status] ?? status
     );
 }
 
@@ -71,9 +60,7 @@ export default function StudentDefenseIndex({
                                 <p className="text-body-sm text-muted-foreground">
                                     {schedule.room} · {schedule.examiner}
                                 </p>
-                                <Badge variant="secondary">
-                                    {statusLabel(schedule.status)}
-                                </Badge>
+                                <StatusBadge status={schedule.status} />
                             </>
                         )}
                     </CardContent>

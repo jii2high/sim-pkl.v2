@@ -1,15 +1,18 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import type { PropsWithChildren } from 'react';
 import { copy } from '@/copy';
-import { home, login } from '@/routes';
+import { beranda, home, login } from '@/routes';
 import { index as faqIndex } from '@/routes/faq';
 import { Button } from '@/components/ui/button';
 
 /**
  * Public frame: landing, FAQ, and document verification (DESIGN -> Publik).
- * No sidebar; one header action.
+ * No sidebar; one header action. A signed-in visitor gets a direct way back
+ * to the role inbox instead of the login page.
  */
 export default function PublicLayout({ children }: PropsWithChildren) {
+    const signedIn = Boolean(usePage().props.auth?.user);
+
     return (
         <div className="flex min-h-svh flex-col bg-background">
             <header className="border-b border-border bg-card">
@@ -40,7 +43,9 @@ export default function PublicLayout({ children }: PropsWithChildren) {
                             <Link href={faqIndex()}>FAQ</Link>
                         </Button>
                         <Button asChild className="min-h-touch">
-                            <Link href={login()}>{copy.actions.masuk}</Link>
+                            <Link href={signedIn ? beranda() : login()}>
+                                {signedIn ? 'Buka beranda' : copy.actions.masuk}
+                            </Link>
                         </Button>
                     </div>
                 </div>

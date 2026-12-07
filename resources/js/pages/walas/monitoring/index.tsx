@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import { useState } from 'react';
+import { EmptyState } from '@/components/empty-state';
 import Heading from '@/components/heading';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
@@ -100,10 +101,10 @@ export default function WalasMonitoringIndex({
                 </form>
 
                 {students.length === 0 ? (
-                    <p className="rounded-lg border border-dashed p-6 text-center text-body-sm text-muted-foreground">
+                    <EmptyState>
                         Tidak ada siswa pada filter ini
                         {q !== '' ? ` untuk pencarian “${q}”` : ''}.
-                    </p>
+                    </EmptyState>
                 ) : (
                     <Card className="gap-0 overflow-x-auto py-0">
                         <table className="w-full text-body-sm">

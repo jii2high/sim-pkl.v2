@@ -1,5 +1,6 @@
 @import '@fontsource-variable/inter';
 @import 'tailwindcss';
+@import 'lenis/dist/lenis.css';
 
 @import 'tw-animate-css';
 
@@ -324,5 +325,18 @@
 
     ::selection {
         @apply bg-primary-container text-on-primary-container;
+    }
+}
+
+@media print {
+    [data-slot='sidebar'],
+    [data-slot='sidebar-gap'],
+    header,
+    nav {
+        display: none !important;
+    }
+
+    #konten {
+        padding: 0 !important;
     }
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ExternalLink } from 'lucide-react';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { ReportVersion } from '@/types/report';
@@ -20,9 +21,7 @@ export function PdfPreview({ versions }: { versions: ReportVersion[] }) {
 
     if (selected === null || selected.file === null) {
         return (
-            <p className="rounded-lg border border-dashed p-4 text-center text-body-sm text-muted-foreground">
-                Belum ada berkas laporan.
-            </p>
+            <EmptyState className="p-4">Belum ada berkas laporan.</EmptyState>
         );
     }
 

@@ -1,35 +1,37 @@
 import { Head } from '@inertiajs/react';
-import { FlowMap } from '@/components/dashboard/flow-map';
 import { NextStepCard } from '@/components/dashboard/next-step-card';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { NoticeList } from '@/components/dashboard/notice-list';
+import { StageStepper } from '@/components/dashboard/stage-stepper';
+import Heading from '@/components/heading';
+import { Card, CardContent } from '@/components/ui/card';
 import { copy } from '@/copy';
 import type { DashboardProps } from '@/types/dashboard';
 
 export default function SiswaDashboard({
     nextStep,
     flow,
+    notices,
     supervisor,
     company,
-    faq,
     hubinContact,
 }: DashboardProps) {
     return (
         <>
             <Head title={copy.nav.beranda} />
             <div className="space-y-6">
-                <div className="space-y-1">
-                    <h1 className="text-headline-lg">{copy.nav.beranda}</h1>
-                    <p className="text-body-md text-muted-foreground">
-                        Ringkasan langkah PKL-mu.
-                    </p>
-                </div>
+                <Heading
+                    title={copy.nav.beranda}
+                    description="Ringkasan langkah PKL-mu."
+                />
 
                 {nextStep && <NextStepCard step={nextStep} />}
+
+                <NoticeList notices={notices} />
 
                 {flow && (
                     <section className="space-y-2">
                         <h2 className="text-headline-sm">Posisi dalam alur</h2>
-                        <FlowMap flow={flow} />
+                        <StageStepper flow={flow} />
                     </section>
                 )}
 
@@ -56,28 +58,6 @@ export default function SiswaDashboard({
                             </CardContent>
                         </Card>
                     </div>
-                )}
-
-                {faq.length > 0 && (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-base">
-                                Pertanyaan umum
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-3">
-                            {faq.map((item) => (
-                                <div key={item.question} className="space-y-1">
-                                    <p className="font-medium">
-                                        {item.question}
-                                    </p>
-                                    <p className="text-body-sm text-muted-foreground">
-                                        {item.answer}
-                                    </p>
-                                </div>
-                            ))}
-                        </CardContent>
-                    </Card>
                 )}
 
                 <p className="text-body-sm text-muted-foreground">

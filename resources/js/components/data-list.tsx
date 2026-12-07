@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { EmptyState } from '@/components/empty-state';
 import {
     Item,
     ItemActions,
@@ -29,11 +30,7 @@ export function DataList<T extends { id: number }>({
     empty: string;
 }) {
     if (items.length === 0) {
-        return (
-            <p className="rounded-lg border border-dashed p-6 text-center text-body-sm text-muted-foreground">
-                {empty}
-            </p>
-        );
+        return <EmptyState>{empty}</EmptyState>;
     }
 
     return (

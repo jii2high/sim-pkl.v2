@@ -343,7 +343,7 @@ Nama tabel dan kolom mengikuti `schema.sql`.
 | BR-15 nomor surat tidak duplikat                                          | `UNIQUE (academic_year_id, letter_number)` pada `letters` + lock baris `letter_number_sequences` satu per tahun ajaran (§6.4, §9.2)                                                                                                                                                  |
 | BR-49 satu tautan eksternal aktif per target                              | `external_access_links.active_key` (`purpose:person` untuk penguji dan penanda tangan, `purpose:company_period:major` untuk penilaian industri, `NULL` bila dicabut) + `UNIQUE`                                                                                                      |
 | BR-14 satu kelompok surat pengantar terbuka per perusahaan per periode    | `introduction_groups.open_company_period_id` generated (terisi bila `letter_id` dan `closed_at` kosong) + `UNIQUE`; jumlah anggota ≤ 6 dijaga Action di bawah lock baris `company_periods` (§9.1)                                                                                    |
-| BR-12 satu surat tugas pembimbing berlaku per guru + perusahaan + periode | `letters.active_supervision_key` (`company_period_id:supervisor_user_id` untuk surat `tugas_pembimbing` berstatus `berlaku`) + `UNIQUE`; jumlah siswa ≤ 10 dijaga Action di bawah lock (§9.1)                                                                                        |
+| BR-12 satu surat tugas pembimbing berlaku per guru + perusahaan + periode | `letters.active_supervision_key` (`company_period_id:supervisor_user_id` untuk surat `tugas_pembimbing` berstatus `berlaku`) + `UNIQUE`; jumlah siswa per perusahaan mengikuti kuota (default 6), tanpa batas per guru                                                               |
 | Satu guru pembimbing aktif per pengajuan                                  | `supervisor_assignments.active_application_id` + `UNIQUE`                                                                                                                                                                                                                            |
 | Satu jadwal sidang aktif per pengajuan                                    | `defense_schedules.active_application_id` (status `scheduled`) + `UNIQUE`                                                                                                                                                                                                            |
 | Satu nilai akhir berlaku per pengajuan                                    | `final_grades.current_application_id` (`is_current`) + `UNIQUE`                                                                                                                                                                                                                      |
@@ -384,6 +384,8 @@ Daftar status aktif di kolom generated `applications` adalah salinan literal dar
 15. **`imports`** (status, ringkasan, `errors_json`) untuk hasil impor (§15.1). **`faqs`** datar tanpa kategori.
 16. **Pengguna MySQL kedua** untuk migrasi (hak DDL), sedangkan aplikasi berjalan dengan hak terbatas (§17.6).
 17. **Pembeda implementasi dari `schema.sql`** (disetujui sekolah, Task 1.2): (1) `letter_number_sequences` menjadi **satu penghitung per tahun ajaran** untuk semua jenis surat — kolom `number_kind` dihapus dan diganti `UNIQUE (academic_year_id)`; (2) `letters.sequence_suffix VARCHAR(3) NOT NULL DEFAULT ''` ditambahkan; (3) keunikan nomor surat menjadi `UNIQUE (academic_year_id, letter_number)`, menggantikan `uq_letters_number` dan `uq_letters_number_sequence` pada `schema.sql`. Format teks nomor tetap mengikuti `settings.letter_number_format.*`; `sequence_suffix` hanya menampung akhiran bebas (mis. `A`).
+18. **Urutan sesi sidang** (M7.4): `defense_schedules.session_order` (`SMALLINT UNSIGNED` default 0) menyimpan urutan tampil siswa di dalam satu sesi (tanggal + jam + ruang + penguji). Hanya presentasi; deteksi bentrok tidak berubah.
+19. **Usulan perusahaan siswa** (BR-101, BR-102, M8.5): `company_proposals` (student, academic_year, nama, alamat, telepon, email, kontak CP, status `menunggu`/`divalidasi`/`ditolak`, catatan peninjau, `company_id` dan `company_period_id` hasil verifikasi). Persetujuan Hubin membuat/menyambungkan `companies` dan mengaktifkan `company_periods` tahun berjalan; tidak ada Perusahaan tanpa verifikasi.
 
 ---
 
@@ -470,16 +472,16 @@ Driver `database` (KT-07).
 
 ### 7.5 Penanganan galat dan kode status
 
-| Status    | Dipakai untuk                                                                     | Tampilan                                                |
-| --------- | --------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| 401       | Sesi habis / belum login (permintaan non-Inertia)                                 | Redirect ke login + tautan kembali                      |
-| 403       | Peran/cakupan tidak sesuai (AC-11)                                                | Halaman "Akses ditolak"                                 |
-| 404       | Tidak ditemukan atau di luar cakupan                                              | Halaman "Tidak ditemukan"                               |
-| 409       | Konflik keadaan: transisi sudah terjadi, aksi ganda                               | Pesan konflik dengan langkah berikutnya                 |
-| 419       | Token CSRF kedaluwarsa                                                            | Kembali ke halaman dengan pesan sesi habis              |
-| 422       | Validasi dan aturan bisnis yang ditolak (mis. batas 10 siswa, scan TTD belum ada) | Galat di bawah kolom atau pesan, fokus ke galat pertama |
-| 429       | Rate limit                                                                        | Halaman/pesan "Terlalu banyak percobaan" + waktu tunggu |
-| 500 / 503 | Kegagalan server / mode pemeliharaan                                              | Halaman "Terjadi kesalahan" tanpa kode teknis           |
+| Status    | Dipakai untuk                                                                             | Tampilan                                                |
+| --------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| 401       | Sesi habis / belum login (permintaan non-Inertia)                                         | Redirect ke login + tautan kembali                      |
+| 403       | Peran/cakupan tidak sesuai (AC-11)                                                        | Halaman "Akses ditolak"                                 |
+| 404       | Tidak ditemukan atau di luar cakupan                                                      | Halaman "Tidak ditemukan"                               |
+| 409       | Konflik keadaan: transisi sudah terjadi, aksi ganda                                       | Pesan konflik dengan langkah berikutnya                 |
+| 419       | Token CSRF kedaluwarsa                                                                    | Kembali ke halaman dengan pesan sesi habis              |
+| 422       | Validasi dan aturan bisnis yang ditolak (mis. kuota perusahaan penuh, scan TTD belum ada) | Galat di bawah kolom atau pesan, fokus ke galat pertama |
+| 429       | Rate limit                                                                                | Halaman/pesan "Terlalu banyak percobaan" + waktu tunggu |
+| 500 / 503 | Kegagalan server / mode pemeliharaan                                                      | Halaman "Terjadi kesalahan" tanpa kode teknis           |
 
 Exception handler merender halaman Inertia `Errors/<status>` untuk permintaan Inertia dan JSON seragam untuk permintaan JSON. Pesan memakai teks Indonesia dari `lang/id`.
 
@@ -543,7 +545,7 @@ DB::transaction(function () use ($app, $overrideReason) {
 
 **Kelompok surat pengantar (BR-14).** Saat Walas menyetujui gate (`ApproveByWalas`), siswa dimasukkan ke kelompok terbuka perusahaan + periode itu. Untuk menyerialkan, Action me-lock baris `company_periods` perusahaan + periode itu (dibuat dengan `insertOrIgnore` bila belum ada), mencari kelompok terbuka, dan membuat kelompok baru bila belum ada atau sudah berisi 6 siswa. Kelompok yang sudah punya `letter_id` tertutup; siswa susulan membentuk kelompok baru. Siswa yang dibatalkan sebelum surat terbit dikeluarkan dari kelompoknya.
 
-**Batas surat tugas pembimbing (BR-12).** `AssignSupervisor` me-lock baris `company_periods` yang sama, menghitung siswa aktif pada (guru, perusahaan, periode) setelah perubahan, dan menolak 422 bila > 10 (AC-74). Setelah lolos, surat tugas lama untuk pasangan itu menjadi `digantikan` dan surat baru diterbitkan dalam transaksi yang sama (§9.2). Penggantian guru memperbarui dua pasangan (guru lama dan baru), di-lock berurutan menurut `id` pasangan agar tidak deadlock.
+**Batas surat tugas pembimbing (BR-12).** `AssignSupervisor` me-lock baris `company_periods` yang sama agar dua plotting pada perusahaan itu terserialisasi. Tidak ada lagi batas jumlah siswa per guru: kuota perusahaan (default 6, batas lunak BR-02) yang menentukan berapa siswa berada di satu perusahaan, dan satu guru boleh membimbing beberapa perusahaan. Setelah itu, surat tugas lama untuk pasangan (guru, perusahaan) menjadi `digantikan` dan surat baru diterbitkan dalam transaksi yang sama (§9.2). Penggantian guru memperbarui dua pasangan (guru lama dan baru), di-lock berurutan menurut `id` pasangan agar tidak deadlock.
 
 ### 9.2 Nomor surat (BR-15, AC-15, AC-16)
 
@@ -915,7 +917,7 @@ Setiap tes memuat ID dalam nama atau grup (mis. `it('AC-15: ...')->group('AC-15'
 
 ### 20.3 Tes konkurensi
 
-Tes konkurensi memakai MySQL sungguhan (bukan SQLite) dan dua proses/koneksi nyata (facade `Concurrency` driver proses atau dua koneksi PDO). Karena `RefreshDatabase` membungkus transaksi dan menyembunyikan lock, grup ini memakai `DatabaseMigrations`/pembersihan eksplisit. Skenario minimum: dua penerbitan surat bersamaan (AC-15), dua klik submit atau approval (BR-05), dua penerimaan atas pengajuan yang sama (satu berhasil, satu 409), penerbitan ulang tautan bersamaan (BR-49), dua siswa lolos gate bersamaan saat kelompok berisi 5 (satu masuk kelompok itu, satu membentuk kelompok baru, BR-14), dan dua plotting bersamaan saat guru memegang 9 siswa di perusahaan yang sama (satu berhasil, satu ditolak, AC-74).
+Tes konkurensi memakai MySQL sungguhan (bukan SQLite) dan dua proses/koneksi nyata (facade `Concurrency` driver proses atau dua koneksi PDO). Karena `RefreshDatabase` membungkus transaksi dan menyembunyikan lock, grup ini memakai `DatabaseMigrations`/pembersihan eksplisit. Skenario minimum: dua penerbitan surat bersamaan (AC-15), dua klik submit atau approval (BR-05), dua penerimaan atas pengajuan yang sama (satu berhasil, satu 409), penerbitan ulang tautan bersamaan (BR-49), dua siswa lolos gate bersamaan saat kelompok berisi 5 (satu masuk kelompok itu, satu membentuk kelompok baru, BR-14), dan dua plotting bersamaan pada perusahaan yang sama (keduanya berhasil, surat tugas kedua menggantikan yang pertama, AC-74).
 
 ### 20.4 Data uji
 

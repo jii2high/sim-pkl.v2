@@ -8,9 +8,8 @@ use App\Enums\ApplicationStatus;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Application\RejectByKaprogRequest;
-use App\Http\Resources\Application\ApplicationAcceptanceResource;
 use App\Http\Resources\Application\ApplicationDetailResource;
-use App\Http\Resources\Application\VerificationCardResource;
+use App\Http\Resources\Application\KaprogApplicationRowResource;
 use App\Models\Application;
 use App\Models\User;
 use App\Services\Scope\VisibleTo;
@@ -38,63 +37,28 @@ class ApplicationVerificationController extends Controller
                 'classroom',
                 'major',
                 'companyPeriod.company',
+                'companyReplyFile',
                 'histories' => fn ($query) => $query
                     ->whereIn('action', ['kaprog_rejected', 'walas_rejected'])
                     ->latest('id'),
             ])
-            ->orderBy('id')
-            ->paginate(10)
+            ->latest('id')
+            ->paginate(15)
             ->withQueryString();
 
         $selected = null;
         $selectedId = $request->integer('application');
-        $tab = (string) $request->query('tab', 'verifikasi');
 
-        if ($selectedId > 0 && $tab !== 'penerimaan') {
-            $model = $this->find($request, $selectedId);
-            $selected = (new ApplicationDetailResource($model))->resolve($request);
-        }
-
-        $acceptance = null;
-        $acceptanceSelected = null;
-
-        if ($tab === 'penerimaan') {
-            $statuses = [
-                ApplicationStatus::SuratPengantarTerbit->value,
-                ApplicationStatus::MenungguBalasanPerusahaan->value,
-                ApplicationStatus::SedangPkl->value,
-            ];
-
-            $acceptanceRows = $scope->applications()
-                ->whereIn('status', $statuses)
-                ->with([
-                    'student.user',
-                    'classroom',
-                    'major',
-                    'companyPeriod.company',
-                    'companyReplyFile',
-                ])
-                ->orderBy('id')
-                ->paginate(10)
-                ->withQueryString();
-
-            $acceptance = ApplicationAcceptanceResource::collection($acceptanceRows);
-
-            if ($selectedId > 0) {
-                $model = $this->find($request, $selectedId);
-                $acceptanceSelected = (new ApplicationDetailResource($model))->resolve($request);
-            }
+        if ($selectedId > 0) {
+            $selected = (new ApplicationDetailResource($this->find($request, $selectedId)))->resolve($request);
         }
 
         return Inertia::render('kaprog/applications/index', [
-            'applications' => VerificationCardResource::collection($applications),
+            'applications' => KaprogApplicationRowResource::collection($applications),
             'selected' => $selected,
             'pendingCount' => $scope->applications()
                 ->where('status', ApplicationStatus::MenungguVerifikasiKaprog->value)
                 ->count(),
-            'acceptance' => $acceptance,
-            'acceptanceSelected' => $acceptanceSelected,
-            'tab' => $tab,
         ]);
     }
 
@@ -144,6 +108,7 @@ class ApplicationVerificationController extends Controller
                 'major',
                 'classroom',
                 'student.user',
+                'companyReplyFile',
                 'histories' => fn ($query) => $query->orderBy('id')->with('actorUser'),
                 'introductionGroupMember.group.members',
             ])

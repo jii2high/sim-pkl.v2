@@ -63,6 +63,15 @@ it('AC-10: signs in an active school account and redirects to beranda', function
     expect(session('active_role'))->toBe(Role::Hubin->value);
 })->group('AC-10');
 
+it('sends an authenticated visitor away from the login page to beranda', function () {
+    $user = User::factory()->create();
+    $user->assignRole(Role::Hubin->value);
+
+    $this->actingAs($user)
+        ->get(route('login'))
+        ->assertRedirect('/beranda');
+});
+
 it('AC-10: rejects a pending-activation account until a password is set', function () {
     $user = User::factory()->pendingActivation()->create();
     $user->assignRole(Role::Hubin->value);

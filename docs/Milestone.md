@@ -19,7 +19,7 @@
     - `composer ci:check` hijau.
     - Gunakan screen capture dari REA untuk melakukan verifikasi/test tampilan
     - Setelah keduanya lolos, naikkan `config/ac-milestones.php → current` ke milestone itu, lalu milestone berikutnya boleh dimulai.
-4. **`app:ac-coverage` bersifat kumulatif.** TRD §20.2 membuat gerbang gagal bila ada AC tanpa tes, padahal modulnya belum dibangun. Karena itu `app:ac-coverage` hanya menuntut AC milik milestone ≤ `current` (peta di `config/ac-milestones.php`, dibuat di task 1.1). Pada gerbang M9 seluruh 67 AC dituntut. Ini satu-satunya penyesuaian atas isi `ci:check`; langkah lain tidak dikurangi.
+4. **`app:ac-coverage` bersifat kumulatif.** TRD §20.2 membuat gerbang gagal bila ada AC tanpa tes, padahal modulnya belum dibangun. Karena itu `app:ac-coverage` hanya menuntut AC milik milestone ≤ `current` (peta di `config/ac-milestones.php`, dibuat di task 1.1). Pada gerbang M9 seluruh 69 AC dituntut. Ini satu-satunya penyesuaian atas isi `ci:check`; langkah lain tidak dikurangi.
 5. **Seeder**: `BaseSeeder` dan `DevSeeder` (task 1.2) hanya mengorkestrasi berkas di `Base/*` dan `Dev/*`. Setiap task yang butuh data membuat seeder-nya sendiri di folder itu.
 6. **Notifikasi**: infrastruktur dan `config/notifications.php` (seluruh PRD §8) milik 1.6. Task yang membuat Action memiliki _pemanggilan_ notifikasi kejadiannya dan mengujinya dengan fake.
 7. **Urutan rilis linear**: M1 → M2 → M3 → M4 → M5 → M6 → M7 → M8 → M9. Prasyarat tiap milestone adalah gerbang milestone sebelumnya.
@@ -91,7 +91,7 @@ Nama, pangkat, dan NIP Kepala Sekolah dibaca dari `staff_profiles`, bukan dituli
 
 ---
 
-## 2. Peta Kepemilikan AC (67 AC, satu pemilik)
+## 2. Peta Kepemilikan AC (69 AC, satu pemilik)
 
 | Task | AC yang dimiliki                         |
 | ---- | ---------------------------------------- |
@@ -121,6 +121,7 @@ Nama, pangkat, dan NIP Kepala Sekolah dibaca dari `staff_profiles`, bukan dituli
 | 8.2  | AC-40, AC-53                             |
 | 8.3  | AC-41, AC-59                             |
 | 8.4  | AC-44                                    |
+| 8.5  | AC-82, AC-83                             |
 
 Task yang tidak tercantum (1.1, 1.2, 1.5, 1.6, 3.3, 4.3, 9.x) memakai AC `Mx.y-n`.
 
@@ -407,7 +408,7 @@ Task yang tidak tercantum (1.1, 1.2, 1.5, 1.6, 3.3, 4.3, 9.x) memakai AC `Mx.y-n
 
 **Harus**
 
-- `AssignSupervisor`, `ReplaceSupervisor` (histori dan hitungan interaksi ikut pindah), usulan guru untuk susulan, indikator beban, batas 10 siswa per guru-perusahaan-periode di bawah kunci `company_periods`.
+- `AssignSupervisor`, `ReplaceSupervisor` (histori dan hitungan interaksi ikut pindah), usulan guru untuk susulan, indikator beban; kuota perusahaan (default 6) membatasi jumlah siswa, tanpa batas per guru, di bawah kunci `company_periods`.
 - Setiap perubahan daftar menerbitkan ulang surat tugas (lama "digantikan") dalam transaksi yang sama.
 - Template `surat-tugas-pembimbing.blade.php` sesuai §1.4 (tabel Nomor, Nama Siswa Peserta Prakerin, Alamat, Kelas, Keterangan; 10 baris tetap) dan partial dasar `_surat-tugas` yang dipakai ulang 5.4.
 - Layar Kaprog **Plotting** (2 tab) dan **Surat Tugas** (daftar surat tugas pembimbing; form visitasi milik 5.4), guru **Surat Tugas tab Pembimbing**.
@@ -628,7 +629,7 @@ Task yang tidak tercantum (1.1, 1.2, 1.5, 1.6, 3.3, 4.3, 9.x) memakai AC `Mx.y-n
 
 ## M9: Pengerasan dan Kesiapan Go-Live
 
-**Goals**: aplikasi memenuhi semua target TRD §18 dan gerbang pre-deploy §21.4. Tidak ada fitur baru; 67 AC dituntut penuh oleh `app:ac-coverage`.
+**Goals**: aplikasi memenuhi semua target TRD §18 dan gerbang pre-deploy §21.4. Tidak ada fitur baru; 69 AC dituntut penuh oleh `app:ac-coverage`.
 
 ### Task 9.1: Kualitas frontend menyeluruh
 
@@ -669,7 +670,7 @@ Task yang tidak tercantum (1.1, 1.2, 1.5, 1.6, 3.3, 4.3, 9.x) memakai AC `Mx.y-n
 
 ### Gerbang M9
 
-- `composer ci:check` hijau dengan 67 AC tercakup.
+- `composer ci:check` hijau dengan 69 AC tercakup.
 - Gunakan screen capture dari REA untuk melakukan verifikasi/test tampilan
 - Layar yang dicek: seluruh alur tiap peran di 360px dan desktop.
 

@@ -14,7 +14,11 @@ use App\Http\Requests\Application\SubmitApplicationRequest;
 use App\Http\Requests\Application\UploadCompanyReplyRequest;
 use App\Http\Resources\Application\ApplicationDetailResource;
 use App\Http\Resources\Application\ApplicationResource;
+use App\Http\Resources\Company\CompanyProposalResource;
+use App\Models\AcademicYear;
 use App\Models\Application;
+use App\Models\CompanyProposal;
+use App\Models\Student;
 use App\Models\User;
 use App\Services\Scope\VisibleTo;
 use Illuminate\Http\RedirectResponse;
@@ -34,25 +38,49 @@ class ApplicationController extends Controller
     public function index(Request $request): Response
     {
         $scope = $this->scope($request);
+        $inactive = ApplicationStatus::inactiveValues();
 
-        $applications = $scope->applications()
-            ->with([
-                'companyPeriod.company',
-                'major',
-                'classroom',
-                'histories' => fn ($query) => $query
-                    ->whereIn('action', ['kaprog_rejected', 'walas_rejected'])
-                    ->latest('id'),
-            ])
+        $relations = [
+            'companyPeriod.company',
+            'major',
+            'classroom',
+            'histories' => fn ($query) => $query
+                ->whereIn('action', ['kaprog_rejected', 'walas_rejected'])
+                ->latest('id'),
+        ];
+
+        $current = $scope->applications()
+            ->with($relations)
+            ->whereNotIn('status', $inactive)
+            ->latest('id')
+            ->first();
+
+        $history = $scope->applications()
+            ->with($relations)
+            ->whereIn('status', $inactive)
             ->latest('id')
             ->paginate(10)
             ->withQueryString();
 
+        $year = AcademicYear::query()->where('is_current', true)->first();
+        $studentId = Student::query()
+            ->where('user_id', $request->user()?->id)
+            ->value('id');
+
+        $proposals = $year === null || $studentId === null
+            ? collect()
+            : CompanyProposal::query()
+                ->where('student_id', (int) $studentId)
+                ->where('academic_year_id', $year->id)
+                ->with('academicYear')
+                ->latest('id')
+                ->get();
+
         return Inertia::render('student/applications/index', [
-            'applications' => ApplicationResource::collection($applications),
-            'canCreate' => ! $scope->applications()
-                ->whereNotIn('status', ApplicationStatus::inactiveValues())
-                ->exists(),
+            'current' => $current === null ? null : new ApplicationResource($current),
+            'history' => ApplicationResource::collection($history),
+            'proposals' => CompanyProposalResource::collection($proposals),
+            'canCreate' => $current === null,
         ]);
     }
 

@@ -1,17 +1,17 @@
 import { useEffect } from 'react';
+import { useMotion } from '@/hooks/use-motion';
 
 /**
- * Public-only motion (DESIGN §Motion, M2.4-2). Lenis smooth scroll plus a
- * capped GSAP reveal of `[data-motion]` blocks. When the user prefers reduced
- * motion nothing is imported at all; content is plain HTML either way.
+ * Public-only motion (DESIGN §Motion, M2.4-2). Lenis smooth scrolling plus a
+ * capped GSAP reveal of `[data-motion]` blocks, triggered as each block enters
+ * the viewport. The animation preference in the profile wins over the OS
+ * setting; when motion is off nothing is imported and the page is plain HTML.
  */
 export function usePublicMotion(): void {
-    useEffect(() => {
-        const reduced = window.matchMedia(
-            '(prefers-reduced-motion: reduce)',
-        ).matches;
+    const { enabled } = useMotion();
 
-        if (reduced) {
+    useEffect(() => {
+        if (!enabled) {
             return;
         }
 
@@ -19,16 +19,18 @@ export function usePublicMotion(): void {
         let cancelled = false;
 
         void (async () => {
-            const [{ gsap }, { default: Lenis }] = await Promise.all([
-                import('gsap'),
-                import('lenis'),
-            ]);
+            const [{ gsap }, { ScrollTrigger }, { default: Lenis }] =
+                await Promise.all([
+                    import('gsap'),
+                    import('gsap/ScrollTrigger'),
+                    import('lenis'),
+                ]);
 
             if (cancelled) {
                 return;
             }
 
-            document.documentElement.dataset.motion = 'on';
+            gsap.registerPlugin(ScrollTrigger);
 
             const lenis = new Lenis({ duration: 0.6 });
             let frame = 0;
@@ -44,24 +46,33 @@ export function usePublicMotion(): void {
                 document.querySelectorAll<HTMLElement>('[data-motion]'),
             ).slice(0, 8);
 
-            const tween = gsap.fromTo(
-                targets,
-                { opacity: 0, y: 16 },
-                {
-                    opacity: 1,
-                    y: 0,
-                    duration: 0.6,
-                    stagger: 0.08,
-                    ease: 'power2.out',
-                    overwrite: true,
-                },
+            const tweens = targets.map((target) =>
+                gsap.fromTo(
+                    target,
+                    { opacity: 0, y: 16 },
+                    {
+                        opacity: 1,
+                        y: 0,
+                        duration: 0.6,
+                        ease: 'power2.out',
+                        overwrite: true,
+                        scrollTrigger: {
+                            trigger: target,
+                            start: 'top 85%',
+                            once: true,
+                        },
+                    },
+                ),
             );
 
             cleanup = (): void => {
                 cancelAnimationFrame(frame);
                 lenis.destroy();
-                tween.kill();
-                delete document.documentElement.dataset.motion;
+                tweens.forEach((tween) => {
+                    tween.scrollTrigger?.kill();
+                    tween.kill();
+                });
+                ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
             };
         })();
 
@@ -69,5 +80,5 @@ export function usePublicMotion(): void {
             cancelled = true;
             cleanup?.();
         };
-    }, []);
+    }, [enabled]);
 }

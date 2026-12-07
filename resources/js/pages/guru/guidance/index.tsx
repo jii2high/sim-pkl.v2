@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { Clock3, GraduationCap, MessageSquare } from 'lucide-react';
+import { EmptyState } from '@/components/empty-state';
 import Heading from '@/components/heading';
 import { StatusBadge } from '@/components/status-badge';
 import { Badge } from '@/components/ui/badge';
@@ -25,9 +26,9 @@ export default function GuruGuidanceIndex({
                 />
 
                 {students.length === 0 ? (
-                    <p className="rounded-lg border border-dashed p-6 text-center text-body-sm text-muted-foreground">
+                    <EmptyState>
                         Belum ada siswa bimbingan pada status sedang PKL.
-                    </p>
+                    </EmptyState>
                 ) : (
                     <div className="grid gap-3 lg:grid-cols-2">
                         {students.map((student) => (

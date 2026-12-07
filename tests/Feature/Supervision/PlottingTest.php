@@ -22,6 +22,7 @@ use App\Models\User;
 use App\Services\Settings\SettingsRepository;
 use Database\Seeders\Base\PermissionSeeder;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function (): void {
     Storage::fake('local');
@@ -179,36 +180,77 @@ it('AC-02: plot baru di perusahaan Z tidak mengubah surat X dan Y', function () 
         ->and($letterZ->status)->toBe(LetterStatus::Berlaku);
 })->group('AC-02');
 
-it('AC-74: siswa ke-11 pada guru dan perusahaan yang sama ditolak', function () {
+it('AC-74: plotting has no per-teacher cap; a teacher may take several companies', function () {
     $world = m52World();
     $teacherA = $world['teachers']['A'];
     $period = $world['periods']['X'];
 
-    for ($i = 1; $i <= 10; $i++) {
-        $application = m52Student($world, $period, "Siswa {$i}");
-        SupervisorAssignment::factory()->create([
-            'application_id' => $application->id,
-            'teacher_user_id' => $teacherA->id,
-            'assigned_by' => $world['kaprog']->id,
-        ]);
-    }
+    $ids = [];
 
-    $eleventh = m52Student($world, $period, 'Siswa Sebelas');
+    for ($i = 1; $i <= 12; $i++) {
+        $ids[] = m52Student($world, $period, "Siswa {$i}")->id;
+    }
 
     $this->actingAs($world['kaprog'])
         ->withSession(['active_role' => Role::Kaprog->value])
         ->post(route('plotting.assign'), [
             'company_period_id' => $period->id,
             'teacher_user_id' => $teacherA->id,
-            'application_ids' => [$eleventh->id],
-        ])
-        ->assertSessionHasErrors('teacher_user_id');
+            'application_ids' => $ids,
+        ])->assertRedirect()->assertSessionHasNoErrors();
 
     expect(SupervisorAssignment::query()
-        ->where('application_id', $eleventh->id)
+        ->whereIn('application_id', $ids)
         ->whereNull('ended_at')
-        ->exists())->toBeFalse();
+        ->count())->toBe(12);
+
+    $other = $world['periods']['Y'];
+    $thirteenth = m52Student($world, $other, 'Siswa Lain');
+
+    $this->actingAs($world['kaprog'])
+        ->withSession(['active_role' => Role::Kaprog->value])
+        ->post(route('plotting.assign'), [
+            'company_period_id' => $other->id,
+            'teacher_user_id' => $teacherA->id,
+            'application_ids' => [$thirteenth->id],
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect(SupervisorAssignment::query()
+        ->where('teacher_user_id', $teacherA->id)
+        ->whereNull('ended_at')
+        ->count())->toBe(13);
 })->group('AC-74');
+
+it('M5.2-1: the plotting page groups companies and teacher loads', function () {
+    $world = m52World();
+    $teacherA = $world['teachers']['A'];
+    $period = $world['periods']['X'];
+
+    $one = m52Student($world, $period, 'Siswa Satu');
+    $two = m52Student($world, $period, 'Siswa Dua');
+
+    SupervisorAssignment::factory()->create([
+        'application_id' => $one->id,
+        'teacher_user_id' => $teacherA->id,
+        'assigned_by' => $world['kaprog']->id,
+    ]);
+
+    $this->actingAs($world['kaprog'])
+        ->withSession(['active_role' => Role::Kaprog->value])
+        ->get(route('plotting.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('kaprog/plotting/index')
+            ->has('companies', 1)
+            ->where('companies.0.student_count', 2)
+            ->where('companies.0.assigned_count', 1)
+            ->has('companies.0.unassigned', 1)
+            ->where('companies.0.unassigned.0.id', $two->id)
+            ->has('teacher_loads', 1)
+            ->where('teacher_loads.0.teacher.id', $teacherA->id)
+            ->where('teacher_loads.0.student_count', 1)
+            ->has('teachers'));
+})->group('M5.2-1');
 
 it('AC-25: ganti guru memindahkan histori dan menerbitkan ulang kedua surat', function () {
     $world = m52World();

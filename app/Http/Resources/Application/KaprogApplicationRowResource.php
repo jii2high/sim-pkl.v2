@@ -4,17 +4,18 @@ namespace App\Http\Resources\Application;
 
 use App\Enums\ApplicationStatus;
 use App\Models\Application;
+use App\Models\ApplicationHistory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Collection;
 
 /**
- * Card in the Kaprog Penerimaan tab (M5.1). `can.accept` stays false with a
- * written `accept_reason` until the company reply is uploaded (M5.1-2); the
- * quota shows whether the acceptance needs an override reason (AC-22).
+ * One row in the Kaprog applications table. Every action is gated by the stored
+ * status so the row menu only shows what the server would accept.
  *
  * @mixin Application
  */
-class ApplicationAcceptanceResource extends JsonResource
+class KaprogApplicationRowResource extends JsonResource
 {
     /**
      * @return array<string, mixed>
@@ -23,14 +24,14 @@ class ApplicationAcceptanceResource extends JsonResource
     {
         $status = $this->status;
         $period = $this->companyPeriod;
-        $reply = $this->companyReplyFile;
-        $waiting = $status === ApplicationStatus::MenungguBalasanPerusahaan;
+        $waitingReply = $status === ApplicationStatus::MenungguBalasanPerusahaan;
         $hasReply = $this->company_reply_file_id !== null;
+        $reply = $this->companyReplyFile;
         $filled = $period->filledSeats();
         $quota = $period->effectiveQuota();
 
         $acceptReason = match (true) {
-            ! $waiting => 'Pengajuan belum menunggu balasan perusahaan.',
+            ! $waitingReply => 'Pengajuan belum menunggu balasan perusahaan.',
             ! $hasReply => 'Tombol aktif setelah surat balasan diunggah.',
             default => null,
         };
@@ -55,6 +56,8 @@ class ApplicationAcceptanceResource extends JsonResource
                 'name' => $period->company->name,
                 'address' => $period->company->address,
             ],
+            'submitted_at' => $this->submitted_at?->toIso8601String(),
+            'last_rejection_note' => $this->lastRejectionNote(),
             'company_reply' => [
                 'uploaded_at' => $this->company_reply_uploaded_at?->toIso8601String(),
                 'view_url' => $reply === null ? null : route('files.show', ['file' => $reply->uuid]),
@@ -64,17 +67,29 @@ class ApplicationAcceptanceResource extends JsonResource
                 'quota' => $quota,
                 'exceedable' => $filled >= $quota,
             ],
-            'dates' => [
-                'start' => $this->start_date?->toDateString(),
-                'end' => $this->end_date?->toDateString(),
-            ],
             'can' => [
-                'accept' => $waiting && $hasReply,
+                'approve' => $status === ApplicationStatus::MenungguVerifikasiKaprog,
+                'reject' => $status === ApplicationStatus::MenungguVerifikasiKaprog,
+                'accept' => $waitingReply && $hasReply,
                 'accept_reason' => $acceptReason,
-                'reject' => $waiting,
-                'no_reply' => $waiting,
+                'reject_company' => $waitingReply,
+                'no_reply' => $waitingReply,
                 'withdraw' => $status === ApplicationStatus::SedangPkl,
             ],
         ];
+    }
+
+    private function lastRejectionNote(): ?string
+    {
+        /** @var Collection<int, ApplicationHistory> $histories */
+        $histories = $this->relationLoaded('histories')
+            ? $this->histories
+            : $this->histories()->get();
+
+        return $histories
+            ->whereIn('action', ['kaprog_rejected', 'walas_rejected'])
+            ->sortByDesc('id')
+            ->first()
+            ?->note;
     }
 }

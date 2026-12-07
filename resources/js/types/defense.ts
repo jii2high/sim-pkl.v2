@@ -22,7 +22,28 @@ export type DefenseScheduleRow = {
     room: string;
     status: 'scheduled' | 'completed' | 'absent' | 'cancelled';
     attempt_no: number;
+    session_order: number;
     has_conflict: boolean;
+};
+
+export type DefenseSessionRow = {
+    id: number;
+    date: string;
+    starts_at: string;
+    ends_at: string;
+    room: string;
+    examiner: string;
+    student_count: number;
+    has_conflict: boolean;
+    day_no: number;
+    session_no: number;
+};
+
+export type DefenseSessionStudent = {
+    id: number;
+    student: string;
+    nis: string;
+    classroom: string | null;
 };
 
 export type ExaminerOption = {

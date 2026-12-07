@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { AlertTriangle } from 'lucide-react';
+import { EmptyState } from '@/components/empty-state';
 import { Card } from '@/components/ui/card';
 import type { StuckRow } from '@/types/dashboard';
 
@@ -15,11 +16,7 @@ export function StuckList({
     emptyLabel?: string;
 }) {
     if (rows.length === 0) {
-        return (
-            <p className="rounded-lg border border-dashed p-6 text-center text-body-sm text-muted-foreground">
-                {emptyLabel}
-            </p>
-        );
+        return <EmptyState>{emptyLabel}</EmptyState>;
     }
 
     return (

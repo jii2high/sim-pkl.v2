@@ -1,27 +1,60 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
+import { AlertTriangle } from 'lucide-react';
+import { DataList, type DataColumn } from '@/components/data-list';
 import Heading from '@/components/heading';
+import { Pagination } from '@/components/pagination';
+import { StatusBadge } from '@/components/status-badge';
 import { copy } from '@/copy';
-import type { ReportMonitoringRow, ReportQueueItem } from '@/types/report';
-import { AntreanTtdTab } from './antrean-ttd-tab';
-import { MonitoringTab } from './monitoring-tab';
-
-const TABS = [
-    { key: 'antrean', label: 'Antrean TTD 2' },
-    { key: 'monitoring', label: 'Monitoring' },
-];
+import type { KaprogReportRow } from '@/types/report';
+import type { Paginated } from '@/types/content';
+import { KaprogReportActions } from './kaprog-report-actions';
 
 export default function KaprogReportIndex({
-    tab,
-    items,
-    counts,
-    monitoring,
+    rows,
+    waitingCount,
 }: {
-    tab: string;
-    items: ReportQueueItem[];
-    counts: { waiting: number };
-    monitoring: ReportMonitoringRow[];
+    rows: Paginated<KaprogReportRow>;
+    waitingCount: number;
 }) {
-    const active = TABS.some((item) => item.key === tab) ? tab : 'antrean';
+    const columns: DataColumn<KaprogReportRow>[] = [
+        {
+            key: 'student',
+            label: 'Siswa',
+            render: (row) => (
+                <div className="space-y-0.5">
+                    <p className="font-medium">{row.student.name}</p>
+                    <p className="data-tabular text-label-sm text-muted-foreground">
+                        {row.student.nis} · {row.classroom}
+                    </p>
+                </div>
+            ),
+        },
+        {
+            key: 'company',
+            label: 'Perusahaan',
+            render: (row) => row.company,
+        },
+        {
+            key: 'status',
+            label: 'Status',
+            render: (row) => (
+                <div className="space-y-1">
+                    {row.step_role && (
+                        <p className="text-label-sm text-muted-foreground">
+                            {row.step_role}
+                        </p>
+                    )}
+                    <StatusBadge status={row.status} />
+                    {row.stuck && (
+                        <p className="flex items-center gap-1 text-label-sm text-warning">
+                            <AlertTriangle className="size-3.5" aria-hidden />
+                            Macet
+                        </p>
+                    )}
+                </div>
+            ),
+        },
+    ];
 
     return (
         <>
@@ -30,36 +63,29 @@ export default function KaprogReportIndex({
             <div className="space-y-6">
                 <Heading
                     title={copy.nav.laporan}
-                    description="Antrean tanda tangan langkah 2 (Kaprog) dan monitoring laporan siswa jurusanmu."
+                    description="Semua laporan jurusanmu. Hanya laporan di langkah 2 yang bisa diverifikasi dari sini."
                 />
 
-                <nav className="flex flex-wrap gap-2" aria-label="Tab Laporan">
-                    {TABS.map((item) => (
-                        <Link
-                            key={item.key}
-                            href={`/laporan?tab=${item.key}`}
-                            preserveScroll
-                            className={
-                                item.key === active
-                                    ? 'rounded-md border border-primary bg-primary px-3 py-1.5 text-label-md text-primary-foreground'
-                                    : 'rounded-md border px-3 py-1.5 text-label-md text-muted-foreground'
-                            }
-                        >
-                            {item.label}
-                        </Link>
-                    ))}
-                </nav>
+                <p className="text-body-sm text-muted-foreground">
+                    {waitingCount > 0
+                        ? `${waitingCount} laporan menunggu verifikasimu.`
+                        : 'Tidak ada laporan yang menunggu verifikasimu.'}
+                </p>
 
-                {active === 'antrean' ? (
-                    <>
-                        <p className="text-body-sm text-muted-foreground">
-                            {counts.waiting} laporan menunggu tanda tanganmu.
-                        </p>
-                        <AntreanTtdTab items={items} />
-                    </>
-                ) : (
-                    <MonitoringTab rows={monitoring} />
-                )}
+                <DataList
+                    items={rows.data}
+                    columns={columns}
+                    actions={(row) =>
+                        row.can_review ? (
+                            <KaprogReportActions row={row} />
+                        ) : (
+                            <span className="text-muted-foreground">—</span>
+                        )
+                    }
+                    empty="Belum ada laporan pada jurusanmu."
+                />
+
+                <Pagination pagination={rows} label="Halaman laporan" />
             </div>
         </>
     );

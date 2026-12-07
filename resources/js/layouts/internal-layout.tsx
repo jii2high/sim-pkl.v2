@@ -1,4 +1,5 @@
 import { usePage } from '@inertiajs/react';
+import { m } from 'motion/react';
 import { BottomNav } from '@/components/bottom-nav';
 import { AppContent } from '@/components/app-content';
 import { AppShell } from '@/components/app-shell';
@@ -17,8 +18,8 @@ export default function InternalLayout({
     children,
     breadcrumbs = [],
 }: InternalLayoutProps) {
-    const { auth } = usePage().props;
-    const studentOnPhone = auth.activeRole === 'siswa';
+    const page = usePage();
+    const studentOnPhone = page.props.auth.activeRole === 'siswa';
 
     return (
         <AppShell variant="sidebar">
@@ -42,7 +43,15 @@ export default function InternalLayout({
                             'pb-[calc(var(--spacing-bottom-nav)+var(--spacing-md)+env(safe-area-inset-bottom))] lg:pb-6',
                     )}
                 >
-                    {children}
+                    <m.div
+                        key={page.component}
+                        className="min-w-0"
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.2, ease: 'easeOut' }}
+                    >
+                        {children}
+                    </m.div>
                 </div>
             </AppContent>
 

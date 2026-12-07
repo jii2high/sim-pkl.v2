@@ -96,6 +96,23 @@ function m3Application(array $context, ApplicationStatus $status = ApplicationSt
     return ['application' => $application, 'company' => $company, 'period' => $period];
 }
 
+it('M3.1-1: the student Pengajuan page splits the active application from the history', function () {
+    $context = m3Student();
+    $active = m3Application($context, ApplicationStatus::MenungguVerifikasiKaprog);
+    $cancelled = m3Application($context, ApplicationStatus::Dibatalkan);
+
+    $this->actingAs($context['user'])
+        ->withSession(['active_role' => Role::Siswa->value])
+        ->get(route('applications.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('student/applications/index')
+            ->where('current.id', $active['application']->id)
+            ->where('canCreate', false)
+            ->has('history.data', 1)
+            ->where('history.data.0.id', $cancelled['application']->id));
+});
+
 it('AC-14: periode terkunci menolak submit dengan pesan jelas', function () {
     $context = m3Student(locked: true);
 

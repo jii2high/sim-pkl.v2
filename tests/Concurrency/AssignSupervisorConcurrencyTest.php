@@ -48,11 +48,11 @@ function concurrentPlot(int $periodId, int $teacherId, int $applicationId, int $
 }
 
 /**
- * M5.2-1: two plots when the teacher already holds nine students at the
- * company. The lock serializes them, so one reaches ten and the other is
- * rejected by the ceiling.
+ * M5.2-1: two plots into the same company serialize on the company lock. With
+ * the per-teacher ceiling removed, both succeed and the second letter replaces
+ * the first.
  */
-it('M5.2-1: dua plotting bersamaan menghasilkan satu sukses dan satu ditolak', function () {
+it('M5.2-1: dua plotting bersamaan sama-sama berhasil dan surat digantikan', function () {
     $this->seed(PermissionSeeder::class);
 
     $year = AcademicYear::factory()->create(['is_current' => true]);
@@ -156,7 +156,11 @@ it('M5.2-1: dua plotting bersamaan menghasilkan satu sukses dan satu ditolak', f
         ->whereHas('application', fn ($query) => $query->where('company_period_id', $period->id))
         ->count();
 
-    expect($counts)->toBe(['422' => 1, 'ok' => 1])
-        ->and($active)->toBe(10)
-        ->and(Letter::query()->where('company_period_id', $period->id)->count())->toBe(1);
+    expect($counts)->toBe(['ok' => 2])
+        ->and($active)->toBe(11)
+        ->and(Letter::query()->where('company_period_id', $period->id)->count())->toBe(2)
+        ->and(Letter::query()
+            ->where('company_period_id', $period->id)
+            ->where('status', 'berlaku')
+            ->count())->toBe(1);
 })->group('concurrency')->group('M5.2-1');

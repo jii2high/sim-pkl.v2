@@ -5,6 +5,8 @@ use App\Enums\Role;
 use App\Models\AcademicStaffAssignment;
 use App\Models\AcademicYear;
 use App\Models\AssessmentForm;
+use App\Models\AssessmentItem;
+use App\Models\AssessmentSection;
 use App\Models\AssessmentSubmission;
 use App\Models\Major;
 use App\Models\User;
@@ -216,6 +218,47 @@ it('AC-76: opsi Alokasi Waktu tersimpan dan diekspos apa adanya untuk tampilan',
 
     expect($form->fresh()->uses_time_allocation)->toBeTrue();
 });
+
+it('M7.1-3: an unlocked, unused form can be deleted with its sections and items', function () {
+    $world = m71World();
+
+    $this->actingAs($world['kaprog'])
+        ->withSession(['active_role' => Role::Kaprog->value])
+        ->post(route('assessment.forms.store'), m71Payload($world))
+        ->assertRedirect();
+
+    $form = AssessmentForm::query()->where('major_id', $world['major']->id)->firstOrFail();
+
+    $this->actingAs($world['kaprog'])
+        ->withSession(['active_role' => Role::Kaprog->value])
+        ->delete(route('assessment.forms.destroy', $form))
+        ->assertRedirectContains('/penilaian?tab=formulir');
+
+    expect(AssessmentForm::query()->find($form->id))->toBeNull()
+        ->and(AssessmentSection::query()->where('form_id', $form->id)->count())->toBe(0)
+        ->and(AssessmentItem::query()->where('form_id', $form->id)->count())->toBe(0);
+
+    $this->assertDatabaseHas('audit_logs', ['action' => 'assessment.form.deleted']);
+})->group('M7.1-3');
+
+it('M7.1-3: a locked form cannot be deleted', function () {
+    $world = m71World();
+
+    $this->actingAs($world['kaprog'])
+        ->withSession(['active_role' => Role::Kaprog->value])
+        ->post(route('assessment.forms.store'), m71Payload($world))
+        ->assertRedirect();
+
+    $form = AssessmentForm::query()->where('major_id', $world['major']->id)->firstOrFail();
+    $form->forceFill(['locked_at' => now()])->save();
+
+    $this->actingAs($world['kaprog'])
+        ->withSession(['active_role' => Role::Kaprog->value])
+        ->delete(route('assessment.forms.destroy', $form))
+        ->assertSessionHasErrors('form');
+
+    expect(AssessmentForm::query()->find($form->id))->not->toBeNull();
+})->group('M7.1-3');
 
 it('AC-77: template PPLG mengaktifkan kehadiran dan catatan, template DKV tidak', function () {
     $world = m71World();

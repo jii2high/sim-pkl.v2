@@ -49,7 +49,7 @@ it('forbids an active role the account does not hold', function () {
         ->assertForbidden();
 });
 
-it('M8.3-1: the Kaprog dashboard carries task cards, metrics, and a stuck list', function () {
+it('M8.3-1: the Kaprog dashboard carries tasks, metrics, and a stuck list', function () {
     $user = User::factory()->create();
     $user->assignRole(Role::Kaprog->value);
 
@@ -77,7 +77,11 @@ it('M8.3-2: the student Beranda without an application shows the start step and 
         ->assertInertia(fn (Assert $inertia) => $inertia
             ->component('dashboard/siswa')
             ->where('nextStep.title', 'Belum ada pengajuan PKL')
-            ->has('flow.stages', 7));
+            ->where('flow.current', 'pengajuan')
+            ->has('flow.stages', 7)
+            ->where('flow.stages.0.state', 'current')
+            ->where('flow.stages.1.state', 'pending')
+            ->has('notices', 0));
 });
 
 it('M8.3-3: the Hubin dashboard carries metrics and the operational task cards', function () {

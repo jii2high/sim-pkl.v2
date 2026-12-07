@@ -177,12 +177,12 @@ it('M5.1-2: tombol Terima nonaktif dengan alasan sampai balasan ada', function (
 
     $this->actingAs($world['kaprog'])
         ->withSession(['active_role' => Role::Kaprog->value])
-        ->get(route('applications.index', ['tab' => 'penerimaan']))
+        ->get(route('applications.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('kaprog/applications/index')
-            ->where('acceptance.data.0.can.accept', false)
-            ->where('acceptance.data.0.can.reject', true)
-            ->where('acceptance.data.0.can.no_reply', true)
-            ->where('acceptance.data.0.can.accept_reason', 'Tombol aktif setelah surat balasan diunggah.'));
+            ->where('applications.data.0.can.accept', false)
+            ->where('applications.data.0.can.reject_company', true)
+            ->where('applications.data.0.can.no_reply', true)
+            ->where('applications.data.0.can.accept_reason', 'Tombol aktif setelah surat balasan diunggah.'));
 })->group('AC-78');

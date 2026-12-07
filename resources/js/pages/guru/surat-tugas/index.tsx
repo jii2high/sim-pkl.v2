@@ -6,6 +6,7 @@ import {
     ImagePlus,
     Users,
 } from 'lucide-react';
+import { EmptyState } from '@/components/empty-state';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { StatusBadge } from '@/components/status-badge';
@@ -152,11 +153,7 @@ function VisitationCard({ letter }: { letter: VisitationLetter }) {
 
 function LetterList({ letters }: { letters: SupervisorLetter[] }) {
     if (letters.length === 0) {
-        return (
-            <p className="rounded-lg border border-dashed p-6 text-center text-body-sm text-muted-foreground">
-                Belum ada surat tugas pembimbing.
-            </p>
-        );
+        return <EmptyState>Belum ada surat tugas pembimbing.</EmptyState>;
     }
 
     return (
@@ -236,9 +233,9 @@ export default function GuruSuratTugasIndex({
 
                     <TabsContent value="visitasi" className="space-y-3 pt-4">
                         {visitations.length === 0 ? (
-                            <p className="rounded-lg border border-dashed p-6 text-center text-body-sm text-muted-foreground">
+                            <EmptyState>
                                 Belum ada surat tugas visitasi.
-                            </p>
+                            </EmptyState>
                         ) : (
                             visitations.map((letter) => (
                                 <VisitationCard

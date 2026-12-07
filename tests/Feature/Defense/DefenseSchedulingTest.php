@@ -56,7 +56,7 @@ it('AC-56: pool menandai penguji belum ditetapkan dan penjadwalan tetap bisa lan
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('kaprog/defense/index')
-            ->where('tab', 'pool')
+            ->where('tab', 'siswa')
             ->has('pool', 1)
             ->where('pool.0.report_legit', true)
             ->where('pool.0.scheme_published', true)
@@ -74,6 +74,51 @@ it('AC-56: pool menandai penguji belum ditetapkan dan penjadwalan tetap bisa lan
         ->where('status', 'scheduled')
         ->exists())->toBeTrue();
 });
+
+it('M7.4-1: Kaprog can reorder students inside one session', function () {
+    $world = $this->defenseWorld();
+    $first = $this->defenseStudent($world, 'Siswa Sesi A');
+    $second = $this->defenseStudent($world, 'Siswa Sesi B');
+
+    $base = [
+        'examiner_external_person_id' => $world['examinerA']->id,
+        'scheduled_date' => now()->addDays(8)->toDateString(),
+        'starts_at' => '09:00',
+        'ends_at' => '10:00',
+        'room' => 'Ruang Sesi',
+        'status' => 'scheduled',
+        'scheduled_by' => $world['kaprog']->id,
+    ];
+
+    $a = DefenseSchedule::factory()->create($base + [
+        'application_id' => $first->id,
+        'session_order' => 0,
+    ]);
+    $b = DefenseSchedule::factory()->create($base + [
+        'application_id' => $second->id,
+        'session_order' => 1,
+    ]);
+
+    $this->actingAs($world['kaprog'])
+        ->withSession(['active_role' => Role::Kaprog->value])
+        ->get(route('defense.session.show', $a->id))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('kaprog/defense/session')
+            ->has('rows', 2)
+            ->where('rows.0.id', $a->id)
+            ->where('rows.1.id', $b->id));
+
+    $this->actingAs($world['kaprog'])
+        ->withSession(['active_role' => Role::Kaprog->value])
+        ->patch(route('defense.session.reorder', $a->id), [
+            'schedule_ids' => [$b->id, $a->id],
+        ])
+        ->assertRedirect();
+
+    expect($b->fresh()->session_order)->toBe(0)
+        ->and($a->fresh()->session_order)->toBe(1);
+})->group('M7.4-1');
 
 it('AC-80: bentrok penguji diperingatkan dan boleh dilanjutkan setelah disetujui', function () {
     $world = $this->defenseWorld();

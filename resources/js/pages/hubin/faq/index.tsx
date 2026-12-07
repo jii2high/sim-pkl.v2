@@ -3,6 +3,7 @@ import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { DataList, type DataColumn } from '@/components/data-list';
 import InputError from '@/components/input-error';
+import { Pagination } from '@/components/pagination';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -232,41 +233,7 @@ export default function FaqAdmin({ faqs }: { faqs: Paginated<FaqItem> }) {
                     empty="Belum ada FAQ. Tambahkan yang pertama."
                 />
 
-                {faqs.meta.last_page > 1 && (
-                    <nav
-                        aria-label="Halaman kelola FAQ"
-                        className="flex flex-wrap items-center justify-center gap-1"
-                    >
-                        {faqs.meta.links.map((link) =>
-                            link.url === null ? (
-                                <span
-                                    key={link.label}
-                                    className="min-h-touch px-3 py-2 text-body-sm text-muted-foreground"
-                                    dangerouslySetInnerHTML={{
-                                        __html: link.label,
-                                    }}
-                                />
-                            ) : (
-                                <Button
-                                    key={link.label}
-                                    asChild
-                                    variant={
-                                        link.active ? 'default' : 'outline'
-                                    }
-                                    size="sm"
-                                >
-                                    <Link
-                                        href={link.url}
-                                        preserveScroll
-                                        dangerouslySetInnerHTML={{
-                                            __html: link.label,
-                                        }}
-                                    />
-                                </Button>
-                            ),
-                        )}
-                    </nav>
-                )}
+                <Pagination pagination={faqs} label="Halaman kelola FAQ" />
             </div>
         </>
     );

@@ -74,20 +74,23 @@ export type ApplicationPklDates = {
     can_edit: boolean;
 };
 
-export type AcceptanceCard = {
+export type KaprogApplicationRow = {
     id: number;
     status: string;
     student: { name: string; nis: string };
     classroom: { id: number; name: string };
     major: { id: number; name: string };
     company: { id: number; name: string; address: string | null };
+    submitted_at: string | null;
+    last_rejection_note: string | null;
     company_reply: { uploaded_at: string | null; view_url: string | null };
     quota: { filled: number; quota: number; exceedable: boolean };
-    dates: { start: string | null; end: string | null };
     can: {
+        approve: boolean;
+        reject: boolean;
         accept: boolean;
         accept_reason: string | null;
-        reject: boolean;
+        reject_company: boolean;
         no_reply: boolean;
         withdraw: boolean;
     };
@@ -112,6 +115,26 @@ export type SimilarCompany = {
 export type CompanySearchResponse = {
     data: CompanyOption[];
     similar: SimilarCompany[];
+};
+
+export type CompanyProposalStatus = 'menunggu' | 'divalidasi' | 'ditolak';
+
+export type CompanyProposal = {
+    id: number;
+    name: string;
+    address: string | null;
+    phone: string | null;
+    email: string | null;
+    contact_name: string | null;
+    contact_phone: string | null;
+    status: CompanyProposalStatus;
+    status_label: string;
+    review_note: string | null;
+    reviewed_at: string | null;
+    company_id: number | null;
+    company_period_id: number | null;
+    academic_year?: string | null;
+    student?: { name: string; nis: string };
 };
 
 export type VerificationCard = {

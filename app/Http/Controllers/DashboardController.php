@@ -4,10 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Enums\ApplicationStatus;
 use App\Enums\ApprovalStep;
+use App\Enums\DefenseStatus;
 use App\Enums\Role;
 use App\Models\Application;
 use App\Models\ExternalPerson;
-use App\Models\Faq;
 use App\Models\GuidanceEntry;
 use App\Models\IntroductionGroup;
 use App\Models\Letter;
@@ -83,9 +83,9 @@ class DashboardController extends Controller
             'stageCounts' => [],
             'nextStep' => null,
             'flow' => null,
+            'notices' => [],
             'supervisor' => null,
             'company' => null,
-            'faq' => [],
             'hubinContact' => 'Hubungi Hubin SMKN 1 Kota Bekasi untuk bantuan.',
             ...$payload,
         ]);
@@ -97,20 +97,28 @@ class DashboardController extends Controller
     private function studentPayload(Request $request, VisibleTo $scope): array
     {
         $application = $scope->applications()
-            ->with(['companyPeriod.company', 'major', 'classroom'])
+            ->with([
+                'companyPeriod.company',
+                'major',
+                'classroom',
+                'report',
+                'defenseSchedules',
+                'finalGrades',
+            ])
             ->latest('id')
             ->first();
 
         if (! $application instanceof Application) {
             return [
                 'nextStep' => [
+                    'status' => null,
                     'title' => 'Belum ada pengajuan PKL',
                     'description' => 'Mulai dengan membuat pengajuan dan memilih perusahaan.',
                     'actionLabel' => 'Mulai pengajuan PKL',
                     'actionHref' => route('applications.index'),
                 ],
-                'flow' => ['stages' => $this->flowStages(), 'current' => 'Pengajuan'],
-                'faq' => $this->faq(),
+                'flow' => $this->flow(null),
+                'notices' => [],
             ];
         }
 
@@ -120,16 +128,17 @@ class DashboardController extends Controller
             ->first()?->teacherUser;
 
         $grade = $application->finalGrades()->where('is_current', true)->first();
+        $nextStep = [
+            ...$this->nextStep($application, $grade?->released_at !== null),
+            'status' => $application->status->value,
+        ];
 
         return [
-            'nextStep' => $this->nextStep($application, $grade?->released_at !== null),
-            'flow' => [
-                'stages' => $this->flowStages(),
-                'current' => $this->flowPosition($application, $grade?->released_at !== null),
-            ],
+            'nextStep' => $nextStep,
+            'flow' => $this->flow($application),
+            'notices' => $this->notices($application),
             'supervisor' => $supervisor instanceof User ? ['name' => $supervisor->name] : null,
             'company' => ['name' => $application->companyPeriod->company->name],
-            'faq' => $this->faq(),
         ];
     }
 
@@ -288,43 +297,141 @@ class DashboardController extends Controller
     }
 
     /**
-     * @return list<string>
+     * The seven PKL stages with the student's position, for the Beranda
+     * stepper. `state` is one of done/current/pending.
+     *
+     * @return array{current: string, stages: list<array{key: string, label: string, state: string}>}
      */
-    private function flowStages(): array
+    private function flow(?Application $application): array
     {
-        return ['Pengajuan', 'Surat pengantar', 'Penerimaan', 'Bimbingan', 'Pengesahan laporan', 'Sidang', 'Nilai'];
-    }
+        $labels = [
+            'pengajuan' => 'Pengajuan',
+            'surat_pengantar' => 'Surat pengantar',
+            'penerimaan' => 'Penerimaan',
+            'bimbingan' => 'Bimbingan',
+            'pengesahan' => 'Pengesahan laporan',
+            'sidang' => 'Sidang',
+            'nilai' => 'Nilai',
+        ];
 
-    private function flowPosition(Application $application, bool $gradeReleased): string
-    {
-        if ($gradeReleased) {
-            return 'Nilai';
+        $keys = array_keys($labels);
+        $current = $application === null ? 'pengajuan' : $this->flowStage($application);
+        $currentIndex = (int) array_search($current, $keys, true);
+
+        $stages = [];
+
+        foreach ($keys as $index => $key) {
+            $stages[] = [
+                'key' => $key,
+                'label' => $labels[$key],
+                'state' => match (true) {
+                    $index < $currentIndex => 'done',
+                    $index === $currentIndex => 'current',
+                    default => 'pending',
+                },
+            ];
         }
 
-        $status = $application->status->value;
+        return ['current' => $current, 'stages' => $stages];
+    }
 
-        return match (true) {
-            in_array($status, ['draft', 'menunggu_verifikasi_kaprog', 'menunggu_ttd_walas', 'ditolak_kaprog', 'ditolak_walas'], true) => 'Pengajuan',
-            in_array($status, ['menunggu_surat_pengantar', 'surat_pengantar_terbit'], true) => 'Surat pengantar',
-            $status === 'menunggu_balasan_perusahaan' => 'Penerimaan',
-            $status === 'sedang_pkl' => 'Bimbingan',
-            default => 'Pengajuan',
+    private function flowStage(Application $application): string
+    {
+        $gradeReleased = $application->finalGrades->contains(
+            fn ($grade): bool => $grade->is_current && $grade->released_at !== null,
+        );
+
+        if ($gradeReleased) {
+            return 'nilai';
+        }
+
+        $scheduled = $application->defenseSchedules->contains(
+            fn ($schedule): bool => in_array(
+                $schedule->status,
+                [DefenseStatus::Scheduled, DefenseStatus::Completed],
+                true,
+            ),
+        );
+
+        if ($scheduled) {
+            return 'sidang';
+        }
+
+        if ($application->report !== null) {
+            return 'pengesahan';
+        }
+
+        return match ($application->status) {
+            ApplicationStatus::SedangPkl => 'bimbingan',
+            ApplicationStatus::MenungguBalasanPerusahaan => 'penerimaan',
+            ApplicationStatus::MenungguSuratPengantar,
+            ApplicationStatus::SuratPengantarTerbit => 'surat_pengantar',
+            default => 'pengajuan',
         };
     }
 
     /**
-     * @return array<int, array{question: string, answer: string}>
+     * Important notices for the Beranda: a rejection with its note, a letter
+     * waiting to be delivered, a revision request, and a scheduled defense.
+     *
+     * @return list<array{kind: string, title: string, description: string, href: string}>
      */
-    private function faq(): array
+    private function notices(Application $application): array
     {
-        return Faq::query()
-            ->where('is_published', true)
-            ->orderBy('sort_order')
-            ->take(3)
-            ->get()
-            ->map(fn (Faq $faq): array => ['question' => $faq->question, 'answer' => $faq->answer])
-            ->values()
-            ->all();
+        $notices = [];
+        $status = $application->status->value;
+
+        if (in_array($status, ['ditolak_kaprog', 'ditolak_walas'], true)) {
+            $note = $application->histories()
+                ->whereIn('action', ['kaprog_rejected', 'walas_rejected'])
+                ->latest('id')
+                ->value('note');
+
+            $notices[] = [
+                'kind' => 'error',
+                'title' => 'Pengajuan ditolak',
+                'description' => is_string($note) && $note !== ''
+                    ? $note
+                    : 'Periksa catatan lalu perbaiki pengajuanmu.',
+                'href' => route('applications.index'),
+            ];
+        }
+
+        if (
+            $status === ApplicationStatus::MenungguBalasanPerusahaan->value
+            && $application->company_reply_file_id === null
+        ) {
+            $notices[] = [
+                'kind' => 'info',
+                'title' => 'Serahkan surat pengantar',
+                'description' => 'Serahkan surat ke perusahaan, lalu unggah surat balasannya.',
+                'href' => route('applications.index'),
+            ];
+        }
+
+        if ($application->report?->status->value === 'menunggu_revisi') {
+            $notices[] = [
+                'kind' => 'warning',
+                'title' => 'Laporan perlu revisi',
+                'description' => 'Perbaiki laporan sesuai catatan lalu unggah revisinya.',
+                'href' => route('report.index'),
+            ];
+        }
+
+        $schedule = $application->defenseSchedules->sortByDesc('id')->first();
+
+        if ($schedule !== null && $schedule->status === DefenseStatus::Scheduled) {
+            $notices[] = [
+                'kind' => 'info',
+                'title' => 'Jadwal sidang',
+                'description' => $schedule->scheduled_date->translatedFormat('d F Y')
+                    .' · '.$schedule->starts_at.'–'.$schedule->ends_at
+                    .' · '.$schedule->room,
+                'href' => route('defense.index'),
+            ];
+        }
+
+        return $notices;
     }
 
     private function page(Role $role): string

@@ -1,6 +1,7 @@
 import { router, useForm } from '@inertiajs/react';
 import { Copy } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { EmptyState } from '@/components/empty-state';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -161,9 +162,7 @@ export function LinkEksternalTab({ people }: { people: ExternalLinkPerson[] }) {
             )}
 
             {people.length === 0 ? (
-                <p className="rounded-lg border border-dashed p-6 text-center text-body-sm text-muted-foreground">
-                    Belum ada penanda tangan eksternal.
-                </p>
+                <EmptyState>Belum ada penanda tangan eksternal.</EmptyState>
             ) : (
                 <div className="space-y-3">
                     {people.map((person) => (

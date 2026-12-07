@@ -12,17 +12,21 @@ import {
 } from './academic-tab';
 import { CompaniesTab, type Company } from './companies-tab';
 import { ExaminersTab, type Examiner } from './examiners-tab';
+import { ProposalsTab } from './proposals-tab';
 import { SignersTab, type Signer } from './signers-tab';
+import type { CompanyProposal } from '@/types/application';
 
 /**
  * Master Data shell (DESIGN -> Hubin, Master Data). Tab rows are additive: task
- * 2.3 registers Perusahaan, Signer Industri, and Penguji beside Akademik.
+ * 2.3 registers Perusahaan, Signer Industri, and Penguji beside Akademik; the
+ * "Usulan" tab reviews student-proposed companies (BR-102).
  */
 const tabs = [
     { value: 'akademik', label: 'Akademik' },
     { value: 'perusahaan', label: 'Perusahaan' },
     { value: 'signer', label: 'Signer Industri' },
     { value: 'penguji', label: 'Penguji' },
+    { value: 'usulan', label: 'Usulan' },
 ];
 
 type Props = {
@@ -35,6 +39,7 @@ type Props = {
     companies: Company[];
     signers: Signer[];
     examiners: Examiner[];
+    proposals: CompanyProposal[];
 };
 
 export default function MasterData({
@@ -47,6 +52,7 @@ export default function MasterData({
     companies,
     signers,
     examiners,
+    proposals,
 }: Props) {
     const active = tabs.some((item) => item.value === tab)
         ? tab
@@ -103,6 +109,10 @@ export default function MasterData({
 
                     <TabsContent value="penguji" className="pt-4">
                         <ExaminersTab examiners={examiners} />
+                    </TabsContent>
+
+                    <TabsContent value="usulan" className="pt-4">
+                        <ProposalsTab proposals={proposals} />
                     </TabsContent>
                 </Tabs>
             </div>

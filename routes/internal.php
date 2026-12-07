@@ -15,6 +15,7 @@ use App\Http\Controllers\Hubin\FaqController as HubinFaqController;
 use App\Http\Controllers\Hubin\IntroductionLetterController;
 use App\Http\Controllers\Hubin\MasterData\AcademicController;
 use App\Http\Controllers\Hubin\MasterData\CompanyController;
+use App\Http\Controllers\Hubin\MasterData\CompanyProposalController as HubinCompanyProposalController;
 use App\Http\Controllers\Hubin\MasterData\ExaminerController;
 use App\Http\Controllers\Hubin\MasterData\SignerController;
 use App\Http\Controllers\Hubin\PersuratanController;
@@ -26,6 +27,7 @@ use App\Http\Controllers\Kaprog\Assessment\FormController as AssessmentFormContr
 use App\Http\Controllers\Kaprog\Assessment\SchemeController as AssessmentSchemeController;
 use App\Http\Controllers\Kaprog\DefenseDocumentController as KaprogDefenseDocumentController;
 use App\Http\Controllers\Kaprog\DefenseScheduleController as KaprogDefenseScheduleController;
+use App\Http\Controllers\Kaprog\DefenseSessionController as KaprogDefenseSessionController;
 use App\Http\Controllers\Kaprog\GradeController as KaprogGradeController;
 use App\Http\Controllers\Kaprog\PlottingController;
 use App\Http\Controllers\Kaprog\ReportQueueController as KaprogReportQueueController;
@@ -39,6 +41,7 @@ use App\Http\Controllers\Shared\GuidancePageController;
 use App\Http\Controllers\Shared\ReportPageController;
 use App\Http\Controllers\Shared\StudentDetailController;
 use App\Http\Controllers\Student\ApplicationController as StudentApplicationController;
+use App\Http\Controllers\Student\CompanyProposalController as StudentCompanyProposalController;
 use App\Http\Controllers\Student\CompanySearchController;
 use App\Http\Controllers\Student\DocumentController;
 use App\Http\Controllers\Student\GradeController as StudentGradeController;
@@ -82,6 +85,11 @@ Route::middleware(['auth', 'active_role', 'can:master.manage'])->group(function 
         ->name('master-data.companies.update');
     Route::post('master-data/perusahaan/gabung', [CompanyController::class, 'merge'])
         ->name('master-data.companies.merge');
+
+    Route::post('master-data/usulan/{proposal}/setujui', [HubinCompanyProposalController::class, 'approve'])
+        ->name('master-data.proposals.approve');
+    Route::post('master-data/usulan/{proposal}/tolak', [HubinCompanyProposalController::class, 'reject'])
+        ->name('master-data.proposals.reject');
 
     Route::post('master-data/signer', [SignerController::class, 'store'])
         ->name('master-data.signers.store');
@@ -171,6 +179,8 @@ Route::middleware(['auth', 'active_role'])->group(function (): void {
 Route::middleware(['auth', 'active_role', 'can:application.create'])->group(function (): void {
     Route::get('pengajuan/perusahaan', CompanySearchController::class)
         ->name('applications.companies');
+    Route::post('pengajuan/perusahaan-baru', [StudentCompanyProposalController::class, 'store'])
+        ->name('applications.proposals.store');
     Route::get('pengajuan/{application}', [StudentApplicationController::class, 'show'])
         ->name('applications.show');
     Route::post('pengajuan', [StudentApplicationController::class, 'store'])
@@ -413,8 +423,14 @@ Route::middleware(['auth', 'active_role'])->group(function (): void {
 Route::middleware(['auth', 'active_role', 'can:form.manage'])->group(function (): void {
     Route::post('penilaian/formulir', [AssessmentFormController::class, 'store'])
         ->name('assessment.forms.store');
+    Route::get('penilaian/formulir/{form}', [AssessmentFormController::class, 'edit'])
+        ->name('assessment.forms.edit');
+    Route::get('penilaian/formulir/{form}/pratinjau', [AssessmentFormController::class, 'preview'])
+        ->name('assessment.forms.preview');
     Route::put('penilaian/formulir/{form}', [AssessmentFormController::class, 'update'])
         ->name('assessment.forms.update');
+    Route::delete('penilaian/formulir/{form}', [AssessmentFormController::class, 'destroy'])
+        ->name('assessment.forms.destroy');
     Route::post('penilaian/formulir/{form}/duplikat', [AssessmentFormController::class, 'duplicate'])
         ->name('assessment.forms.duplicate');
 });
@@ -449,6 +465,10 @@ Route::middleware(['auth', 'active_role'])->group(function (): void {
 Route::middleware(['auth', 'active_role', 'can:defense.schedule'])->group(function (): void {
     Route::post('sidang', [KaprogDefenseScheduleController::class, 'store'])
         ->name('defense.store');
+    Route::get('sidang/sesi/{schedule}', [KaprogDefenseSessionController::class, 'show'])
+        ->name('defense.session.show');
+    Route::patch('sidang/sesi/{schedule}/urutan', [KaprogDefenseSessionController::class, 'reorder'])
+        ->name('defense.session.reorder');
     Route::patch('sidang/{schedule}', [KaprogDefenseScheduleController::class, 'update'])
         ->name('defense.update');
     Route::post('sidang/{schedule}/tidak-hadir', [KaprogDefenseScheduleController::class, 'absent'])

@@ -107,6 +107,18 @@ function m53Entry(array $world, bool $replied = false, bool $archived = false): 
     ]);
 }
 
+it('M5.3-1: the student Bimbingan names the active supervisor', function () {
+    $world = m53World();
+
+    $this->actingAs($world['studentUser'])
+        ->withSession(['active_role' => Role::Siswa->value])
+        ->get(route('guidance.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('student/guidance/index')
+            ->where('application.supervisor', 'Guru Bimbingan'));
+})->group('M5.3-1');
+
 it('AC-03: unggah bimbingan saat bukan sedang PKL ditolak meski lewat permintaan langsung', function () {
     $world = m53World(ApplicationStatus::MenungguBalasanPerusahaan);
 

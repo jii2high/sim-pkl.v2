@@ -21,13 +21,14 @@ use Illuminate\Support\Carbon;
  * @property string $room
  * @property DefenseStatus $status
  * @property int $attempt_no
+ * @property int $session_order
  * @property int|null $rescheduled_from_id
  * @property int $scheduled_by
  * @property int|null $active_application_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['application_id', 'examiner_external_person_id', 'scheduled_date', 'starts_at', 'ends_at', 'room', 'status', 'attempt_no', 'rescheduled_from_id', 'scheduled_by'])]
+#[Fillable(['application_id', 'examiner_external_person_id', 'scheduled_date', 'starts_at', 'ends_at', 'room', 'status', 'attempt_no', 'session_order', 'rescheduled_from_id', 'scheduled_by'])]
 class DefenseSchedule extends Model
 {
     /** @use HasFactory<DefenseScheduleFactory> */
@@ -42,6 +43,7 @@ class DefenseSchedule extends Model
             'scheduled_date' => 'date',
             'status' => DefenseStatus::class,
             'attempt_no' => 'integer',
+            'session_order' => 'integer',
         ];
     }
 

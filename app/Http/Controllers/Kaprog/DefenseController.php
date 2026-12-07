@@ -35,12 +35,14 @@ class DefenseController extends Controller
         $user = $request->user();
         $majorIds = (new VisibleTo($user, $role))->majorIds();
 
-        $tab = $request->string('tab', 'pool')->toString();
+        $tab = $request->string('tab', 'siswa')->toString();
+        $schedules = $this->schedules($majorIds, $conflicts);
 
         return Inertia::render('kaprog/defense/index', [
-            'tab' => in_array($tab, ['pool', 'jadwal', 'nilai'], true) ? $tab : 'pool',
+            'tab' => in_array($tab, ['siswa', 'jadwal'], true) ? $tab : 'siswa',
             'pool' => $this->pool($majorIds),
-            'schedules' => $this->schedules($majorIds, $conflicts),
+            'schedules' => $schedules,
+            'sessions' => $this->sessions($schedules),
             'examiners' => ExternalPerson::query()
                 ->where('is_active', true)
                 ->whereDoesntHave('companyContacts')
@@ -103,6 +105,8 @@ class DefenseController extends Controller
             ->with(['application.student.user', 'application.classroom', 'examinerExternalPerson'])
             ->orderBy('scheduled_date')
             ->orderBy('starts_at')
+            ->orderBy('session_order')
+            ->orderBy('id')
             ->get();
 
         return array_values(
@@ -129,10 +133,66 @@ class DefenseController extends Controller
                     'room' => $schedule->room,
                     'status' => $schedule->status->value,
                     'attempt_no' => $schedule->attempt_no,
+                    'session_order' => (int) $schedule->session_order,
                     'has_conflict' => $hasConflict,
                 ];
             })->values()->all(),
         );
+    }
+
+    /**
+     * Group the per-student schedules into sessions (one date + time + room +
+     * examiner block). Students inside a session can be reordered later.
+     *
+     * @param  list<array<string, mixed>>  $schedules
+     * @return list<array<string, mixed>>
+     */
+    private function sessions(array $schedules): array
+    {
+        /** @var array<string, array<string, mixed>> $groups */
+        $groups = [];
+
+        foreach ($schedules as $row) {
+            $key = (string) $row['scheduled_date']
+                .'|'.(string) $row['starts_at']
+                .'|'.(string) $row['ends_at']
+                .'|'.(string) $row['room']
+                .'|'.(string) $row['examiner_external_person_id'];
+
+            $groups[$key] ??= [
+                'id' => (int) $row['id'],
+                'date' => (string) $row['scheduled_date'],
+                'starts_at' => (string) $row['starts_at'],
+                'ends_at' => (string) $row['ends_at'],
+                'room' => (string) $row['room'],
+                'examiner' => (string) $row['examiner'],
+                'student_count' => 0,
+                'has_conflict' => false,
+            ];
+
+            $groups[$key]['student_count'] = (int) $groups[$key]['student_count'] + 1;
+            $groups[$key]['has_conflict'] = (bool) $groups[$key]['has_conflict'] || (bool) $row['has_conflict'];
+        }
+
+        usort($groups, fn (array $a, array $b): int => [(string) $a['date'], (string) $a['starts_at']]
+            <=> [(string) $b['date'], (string) $b['starts_at']]);
+
+        /** @var array<string, int> $dayNumbers */
+        $dayNumbers = [];
+        /** @var array<string, int> $sessionNumbers */
+        $sessionNumbers = [];
+
+        foreach ($groups as $index => $group) {
+            $date = (string) $group['date'];
+
+            $dayNumbers[$date] ??= count($dayNumbers) + 1;
+            $sessionNumbers[$date] = ($sessionNumbers[$date] ?? 0) + 1;
+
+            $groups[$index]['day_no'] = $dayNumbers[$date];
+            $groups[$index]['session_no'] = $sessionNumbers[$date];
+        }
+
+        return $groups;
     }
 
     /**

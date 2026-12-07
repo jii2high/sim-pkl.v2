@@ -19,7 +19,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { copy } from '@/copy';
+import { useMotion, type AnimationPreference } from '@/hooks/use-motion';
 import { edit, update } from '@/routes/profile';
 import { destroyAll } from '@/routes/session';
 import { update as updatePassword } from '@/routes/user-password';
@@ -30,6 +32,7 @@ type Props = {
 
 export default function Profile({ passwordRules }: Props) {
     const { auth } = usePage().props;
+    const { animation, updateAnimation } = useMotion();
     const [confirmingLogoutAll, setConfirmingLogoutAll] = useState(false);
     const [newPassword, setNewPassword] = useState('');
 
@@ -173,6 +176,36 @@ export default function Profile({ passwordRules }: Props) {
                             </>
                         )}
                     </Form>
+                </section>
+
+                <Separator />
+
+                <section className="max-w-xl space-y-4">
+                    <div className="space-y-1">
+                        <h3 className="text-headline-sm">Tampilan</h3>
+                        <p className="text-body-sm text-muted-foreground">
+                            Animasi antarmuka. “Ikut perangkat” menghormati
+                            pengaturan sistem.
+                        </p>
+                    </div>
+
+                    <ToggleGroup
+                        type="single"
+                        variant="outline"
+                        value={animation}
+                        onValueChange={(value) => {
+                            if (value !== '') {
+                                updateAnimation(value as AnimationPreference);
+                            }
+                        }}
+                        className="justify-start"
+                    >
+                        <ToggleGroupItem value="system">
+                            Ikut perangkat
+                        </ToggleGroupItem>
+                        <ToggleGroupItem value="on">Aktif</ToggleGroupItem>
+                        <ToggleGroupItem value="off">Nonaktif</ToggleGroupItem>
+                    </ToggleGroup>
                 </section>
 
                 <Separator />

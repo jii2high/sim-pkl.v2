@@ -9,20 +9,21 @@ use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Supervision\AssignSupervisorRequest;
 use App\Http\Requests\Supervision\ReplaceSupervisorRequest;
-use App\Http\Resources\Supervision\PlottingCandidateResource;
-use App\Http\Resources\Supervision\WorkloadResource;
-use App\Models\CompanyPeriod;
+use App\Models\Application;
+use App\Models\SupervisorAssignment;
 use App\Models\User;
 use App\Services\Scope\VisibleTo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Kaprog plotting (M5.2): the queue of `sedang_pkl` students without a
- * supervisor and the per-teacher workload. Assign and replace both delegate to
- * an Action that owns the lock and the 10-student ceiling.
+ * Kaprog plotting (M5.2): one page with a company table (students of the
+ * Kaprog's major) and the per-teacher load. The 10-student ceiling per teacher
+ * was removed; the company quota (default 6) governs how many students sit at
+ * one company, and a teacher may supervise several companies.
  */
 class PlottingController extends Controller
 {
@@ -33,21 +34,18 @@ class PlottingController extends Controller
         $scope = new VisibleTo($user, Role::Kaprog);
         $majorIds = $scope->majorIds();
 
-        $candidates = $scope->applications()
+        $applications = $scope->applications()
             ->where('status', ApplicationStatus::SedangPkl->value)
-            ->whereDoesntHave('supervisorAssignments', fn ($query) => $query->whereNull('ended_at'))
-            ->with(['student.user', 'classroom', 'major', 'companyPeriod.company'])
+            ->with([
+                'student.user',
+                'classroom',
+                'major',
+                'companyPeriod.company',
+                'supervisorAssignments' => fn ($query) => $query
+                    ->whereNull('ended_at')
+                    ->with('teacherUser:id,name'),
+            ])
             ->orderBy('company_period_id')
-            ->orderBy('id')
-            ->get();
-
-        $periodIds = $scope->applications()
-            ->where('status', ApplicationStatus::SedangPkl->value)
-            ->select('company_period_id');
-
-        $periods = CompanyPeriod::query()
-            ->whereIn('id', $periodIds)
-            ->with('company')
             ->orderBy('id')
             ->get();
 
@@ -60,12 +58,12 @@ class PlottingController extends Controller
             ->orderBy('name')
             ->get(['id', 'name'])
             ->map(fn (User $teacher): array => ['id' => $teacher->id, 'name' => $teacher->name])
-            ->values();
+            ->values()
+            ->all();
 
         return Inertia::render('kaprog/plotting/index', [
-            'tab' => (string) $request->query('tab', 'perlu-plotting'),
-            'candidates' => PlottingCandidateResource::collection($candidates)->resolve($request),
-            'workload' => WorkloadResource::collection($periods)->resolve($request),
+            'companies' => $this->companyRows($applications),
+            'teacher_loads' => $this->teacherLoads($applications),
             'teachers' => $teachers,
         ]);
     }
@@ -123,6 +121,120 @@ class PlottingController extends Controller
         ]);
 
         return back();
+    }
+
+    /**
+     * @param  Collection<int, Application>  $applications
+     * @return array<int, array<string, mixed>>
+     */
+    private function companyRows(Collection $applications): array
+    {
+        return $applications
+            ->groupBy('company_period_id')
+            ->map(function (Collection $rows): array {
+                /** @var Application $first */
+                $first = $rows->first();
+                $period = $first->companyPeriod;
+
+                $unassigned = $rows->filter(
+                    fn (Application $application): bool => $application->supervisorAssignments->isEmpty(),
+                );
+
+                $teachers = $rows
+                    ->flatMap(fn (Application $application) => $application->supervisorAssignments)
+                    ->groupBy('teacher_user_id')
+                    ->map(function (Collection $assignments): array {
+                        /** @var SupervisorAssignment $firstAssignment */
+                        $firstAssignment = $assignments->first();
+
+                        return [
+                            'id' => (int) $firstAssignment->teacher_user_id,
+                            'name' => (string) $firstAssignment->teacherUser?->name,
+                            'count' => $assignments->unique('application_id')->count(),
+                        ];
+                    })
+                    ->values()
+                    ->all();
+
+                $suggested = $rows
+                    ->first(fn (Application $application): bool => $application->supervisorAssignments->isNotEmpty())
+                    ?->supervisorAssignments
+                    ->first()
+                    ?->teacherUser;
+
+                return [
+                    'id' => (int) $period->id,
+                    'company_period_id' => (int) $period->id,
+                    'company' => [
+                        'id' => (int) $period->company->id,
+                        'name' => (string) $period->company->name,
+                        'address' => $period->company->address,
+                    ],
+                    'student_count' => $rows->count(),
+                    'assigned_count' => $rows->count() - $unassigned->count(),
+                    'unassigned' => $unassigned
+                        ->map(fn (Application $application): array => [
+                            'id' => (int) $application->id,
+                            'name' => (string) $application->student->user->name,
+                            'nis' => (string) $application->student->nis,
+                        ])
+                        ->values()
+                        ->all(),
+                    'teachers' => $teachers,
+                    'suggested_teacher' => $suggested === null ? null : [
+                        'id' => (int) $suggested->id,
+                        'name' => (string) $suggested->name,
+                    ],
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  Collection<int, Application>  $applications
+     * @return list<array<string, mixed>>
+     */
+    private function teacherLoads(Collection $applications): array
+    {
+        /** @var array<int, array<string, mixed>> $loads */
+        $loads = [];
+
+        foreach ($applications as $application) {
+            foreach ($application->supervisorAssignments as $assignment) {
+                $teacherId = (int) $assignment->teacher_user_id;
+
+                $loads[$teacherId] ??= [
+                    'teacher' => [
+                        'id' => $teacherId,
+                        'name' => (string) $assignment->teacherUser?->name,
+                    ],
+                    'student_count' => 0,
+                    'companies' => [],
+                ];
+
+                $loads[$teacherId]['student_count']++;
+
+                $company = $application->companyPeriod->company;
+                $companyId = (int) $company->id;
+
+                if (! isset($loads[$teacherId]['companies'][$companyId])) {
+                    $loads[$teacherId]['companies'][$companyId] = [
+                        'id' => $companyId,
+                        'name' => (string) $company->name,
+                        'count' => 0,
+                    ];
+                }
+
+                $loads[$teacherId]['companies'][$companyId]['count']++;
+            }
+        }
+
+        return array_values(array_map(function (array $load): array {
+            $load['companies'] = array_values($load['companies']);
+
+            return $load;
+        }, $loads));
     }
 
     /**

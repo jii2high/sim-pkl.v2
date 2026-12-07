@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import {
     Building2,
     ClipboardCheck,
@@ -17,7 +17,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { copy } from '@/copy';
 import { usePublicMotion } from '@/lib/public-motion';
-import { login } from '@/routes';
+import { beranda, login } from '@/routes';
 import { index as faqIndex } from '@/routes/faq';
 import type { FaqItem } from '@/types/content';
 
@@ -65,6 +65,8 @@ const benefits = [
 export default function Landing({ faqs }: { faqs: FaqItem[] }) {
     usePublicMotion();
 
+    const signedIn = Boolean(usePage().props.auth?.user);
+
     return (
         <>
             <Head title="Prakerin tanpa berkas berpindah" />
@@ -83,7 +85,9 @@ export default function Landing({ faqs }: { faqs: FaqItem[] }) {
                     </p>
                     <div className="mt-8 flex flex-wrap justify-center gap-3">
                         <Button asChild size="lg" className="min-h-touch">
-                            <Link href={login()}>{copy.actions.masuk}</Link>
+                            <Link href={signedIn ? beranda() : login()}>
+                                {signedIn ? 'Buka beranda' : copy.actions.masuk}
+                            </Link>
                         </Button>
                         <Button
                             asChild

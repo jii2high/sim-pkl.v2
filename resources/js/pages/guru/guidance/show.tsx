@@ -1,5 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, FileText, MessageSquare } from 'lucide-react';
+import { EmptyState } from '@/components/empty-state';
 import Heading from '@/components/heading';
 import { GuidanceCounter } from '@/components/guidance/guidance-counter';
 import { GuidanceEntryItem } from '@/components/guidance/guidance-entry-item';
@@ -139,9 +140,9 @@ export default function GuruGuidanceShow({
 
                 <div className="space-y-3">
                     {entries.length === 0 ? (
-                        <p className="rounded-lg border border-dashed p-6 text-center text-body-sm text-muted-foreground">
+                        <EmptyState>
                             Siswa belum mengunggah bimbingan.
-                        </p>
+                        </EmptyState>
                     ) : (
                         entries.map((entry) => (
                             <div key={entry.id} className="space-y-2">

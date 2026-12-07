@@ -21,7 +21,6 @@ export default function KaprogAssessmentIndex({
     forms,
     majors,
     years,
-    selectedFormId,
     schemes,
     selectedSchemeId,
 }: {
@@ -29,7 +28,6 @@ export default function KaprogAssessmentIndex({
     forms: AssessmentForm[];
     majors: MajorOption[];
     years: YearOption[];
-    selectedFormId: number | null;
     schemes: GradingScheme[];
     selectedSchemeId: number | null;
 }) {
@@ -69,7 +67,6 @@ export default function KaprogAssessmentIndex({
                             forms={forms}
                             majors={majors}
                             years={years}
-                            selectedFormId={selectedFormId}
                         />
                     </TabsContent>
 

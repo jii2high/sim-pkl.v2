@@ -56,14 +56,20 @@ export type ReportQueueItem = {
     legit_at: string | null;
 };
 
-export type ReportMonitoringRow = {
+export type KaprogReportRow = {
     id: number;
-    student: string;
+    student: { name: string; nis: string };
+    classroom: string;
+    major: string;
     company: string;
     status: string;
     current_step: number | null;
-    version_no: number;
+    step_role: string | null;
+    version_no: number | null;
+    latest_note: string | null;
     stuck: boolean;
+    file: ReportFile | null;
+    can_review: boolean;
 };
 
 export type ReportSignatureRow = {

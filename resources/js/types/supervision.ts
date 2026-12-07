@@ -1,27 +1,30 @@
-export type PlottingCandidate = {
+export type TeacherOption = { id: number; name: string };
+
+export type PlottingUnassigned = {
+    id: number;
+    name: string;
+    nis: string;
+};
+
+export type PlottingCompanyTeacher = TeacherOption & {
+    count: number;
+};
+
+export type PlottingCompany = {
     id: number;
     company_period_id: number;
-    student: { name: string; nis: string };
-    classroom: { id: number; name: string };
-    major: { id: number; name: string };
     company: { id: number; name: string; address: string | null };
+    student_count: number;
+    assigned_count: number;
+    unassigned: PlottingUnassigned[];
+    teachers: PlottingCompanyTeacher[];
     suggested_teacher: TeacherOption | null;
 };
 
-export type TeacherOption = { id: number; name: string };
-
-export type WorkloadTeacherRow = {
+export type TeacherLoad = {
     teacher: TeacherOption;
-    count: number;
-    cap: number;
-    remaining: number;
-    at_cap: boolean;
-};
-
-export type WorkloadRow = {
-    company_period_id: number;
-    company: { id: number; name: string };
-    teachers: WorkloadTeacherRow[];
+    student_count: number;
+    companies: { id: number; name: string; count: number }[];
 };
 
 export type VisitationTeacherOption = {

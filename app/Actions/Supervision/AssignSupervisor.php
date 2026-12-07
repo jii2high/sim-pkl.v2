@@ -18,10 +18,10 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Plots one or more `sedang_pkl` students under a teacher for a company period
- * (BR-12, AC-02, AC-74). The `company_periods` row is the lock anchor
- * (TRD §9.1), so two plots into the same company serialize and the 10-student
- * ceiling is enforced on the committed count. The assignment letter is issued
- * in the same transaction.
+ * (BR-12, AC-02). The `company_periods` row is the lock anchor (TRD §9.1), so
+ * two plots into the same company serialize. A teacher may supervise several
+ * companies; the company quota, not a per-teacher count, caps the seats. The
+ * assignment letter is issued in the same transaction.
  */
 final class AssignSupervisor
 {
@@ -89,22 +89,6 @@ final class AssignSupervisor
 
             if ($already) {
                 abort(409, 'Sebagian pengajuan sudah memiliki guru pembimbing.');
-            }
-
-            $currentIds = SupervisorAssignment::query()
-                ->where('teacher_user_id', $teacherUserId)
-                ->whereNull('ended_at')
-                ->whereHas('application', fn ($query) => $query->where('company_period_id', $period->id))
-                ->pluck('application_id')
-                ->map(fn ($id): int => (int) $id)
-                ->all();
-
-            $after = count(array_unique(array_merge($currentIds, $applicationIds)));
-
-            if ($after > 10) {
-                throw ValidationException::withMessages([
-                    'teacher_user_id' => "Batas 10 siswa per guru per perusahaan terlampaui ({$after} siswa).",
-                ]);
             }
 
             $created = collect();

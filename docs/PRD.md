@@ -170,6 +170,8 @@ Pada status `menunggu_balasan_perusahaan` siswa mengunggah surat balasan perusah
 - BR-06: Siswa dapat membatalkan pengajuan pada status sebelum `sedang_pkl` (`dibatalkan`). Dari `sedang_pkl`, hanya Kaprog yang dapat menandai siswa mundur (`withdrawn`) dengan alasan wajib, dan tidak dapat setelah nilai akhir siswa dirilis. Akibat mundur: kuota terhitung ulang, bimbingan diarsipkan, penugasan guru berakhir (surat tugas yang sudah terbit tidak diubah), dan pengajuan ulang mulai dari 0.
 - BR-07: Signer industri (pembimbing dan kepala industri) wajib individu dengan email aktif terverifikasi; jabatan generik tidak diterima. Perusahaan baru tanpa signer industri boleh berjalan sampai TTD 3; Hubin diberi tahu saat rantai mencapai step 3.
 - BR-08: Kontak CP perusahaan disamarkan sampai pengajuan disetujui Kaprog.
+- BR-101: Siswa dapat mengusulkan perusahaan yang belum ada di Master Data (nama, alamat, telepon, email, nama dan kontak CP). Usulan tetap `menunggu` sampai Hubin memverifikasi dan tidak menjadi Perusahaan aktif dengan sendirinya; nama yang sama dengan perusahaan terdaftar ditolak agar siswa memilih data induk.
+- BR-102: Hubin memverifikasi usulan dari tab Usulan di Master Data. Menyetujui membuat/menyambungkan Perusahaan dan mengaktifkan Periode PKL tahun ajaran berjalan (kuota default berlaku); menolak wajib beralasan (minimal 10 karakter) dan alasannya dibaca siswa. Setiap keputusan tercatat di audit.
 - BR-09: Status `menunggu_balasan_perusahaan` yang menggantung dapat diputuskan manual Kaprog menjadi `tidak_ada_balasan`.
 - BR-18: Tanggal PKL per siswa disalin dari periode saat penerimaan dan dapat diubah Kaprog.
 - BR-85: Siswa dan pihak terkait melihat riwayat tindakan atas pengajuannya (siapa, kapan, keputusan, catatan). Ini terpisah dari audit log yang hanya dilihat Hubin.
@@ -179,6 +181,8 @@ Pada status `menunggu_balasan_perusahaan` siswa mengunggah surat balasan perusah
 
 - AC-18 (BR-01): _Given_ siswa punya pengajuan aktif di periode itu, _When_ membuat pengajuan lain, _Then_ ditolak; setelah yang lama `rejected`, `dibatalkan`, `tidak_ada_balasan`, atau `withdrawn` boleh membuat baru.
 - AC-19 (BR-08): _Given_ pengajuan belum disetujui Kaprog, _When_ siswa atau pihak lain membuka data perusahaan, _Then_ kontak CP disamarkan pada data yang diterima klien.
+- AC-82 (BR-101): _Given_ siswa mengirim usulan perusahaan baru, _When_ disimpan, _Then_ usulan tercatat `menunggu` dan tidak langsung dapat dipakai; nama yang sudah terdaftar ditolak.
+- AC-83 (BR-102): _Given_ usulan perusahaan menunggu, _When_ Hubin menyetujui, _Then_ Perusahaan dan Periode PKL tahun berjalan dibuat/diaktifkan dan usulan menjadi `divalidasi`; menolak tanpa catatan minimal 10 karakter ditolak.
 - AC-20 (BR-04): _Given_ Kaprog atau Walas menolak dengan catatan kurang dari 10 karakter, _When_ disimpan, _Then_ ditolak; catatan penolakan sebelumnya tetap terbaca setelah revisi.
 - AC-22 (BR-02): _Given_ perusahaan sudah memiliki 6 siswa `sedang_pkl`, _When_ Kaprog menerima siswa ke-7, _Then_ peringatan kuota tampil; tanpa alasan penerimaan ditolak, dengan alasan berhasil dan alasan tercatat di audit.
 - AC-23 (BR-06): _Given_ nilai akhir siswa sudah dirilis, _When_ Kaprog menandai mundur, _Then_ ditolak.
@@ -217,14 +221,14 @@ Pada status `menunggu_balasan_perusahaan` siswa mengunggah surat balasan perusah
 
 - BR-10: Plotting guru dilakukan per siswa `sedang_pkl`. Satu guru boleh membimbing siswa di banyak perusahaan; satu perusahaan boleh punya lebih dari satu guru.
 - BR-11: Siswa susulan diusulkan ke guru yang sudah membimbing siswa jurusan sama di perusahaan itu; Kaprog menerima atau memilih guru lain. Indikator beban guru ditampilkan.
-- BR-12: Surat Tugas Pembimbing: satu surat per guru per perusahaan per periode, memuat maksimal 10 siswa; plotting yang melebihi 10 siswa untuk guru dan perusahaan yang sama ditolak. Setiap perubahan daftar siswa (tambah, cabut, atau ganti guru) membatalkan surat lama ("digantikan") dan menerbitkan surat baru bernomor baru berisi daftar terkini untuk guru dan perusahaan yang terkena.
+- BR-12: Surat Tugas Pembimbing: satu surat per guru per perusahaan per periode, memuat seluruh siswa yang dibimbing guru itu di perusahaan tersebut. Jumlah siswa dibatasi kuota perusahaan (default 6), bukan batas per guru; satu guru boleh membimbing beberapa perusahaan. Setiap perubahan daftar siswa (tambah, cabut, atau ganti guru) membatalkan surat lama ("digantikan") dan menerbitkan surat baru bernomor baru berisi daftar terkini untuk guru dan perusahaan yang terkena.
 - BR-13: Penggantian guru dilakukan per siswa: histori bimbingan dan hitungan interaksi ikut pindah (tidak direset); surat guru lama dan guru baru diterbitkan ulang sesuai BR-12; ada jejak audit.
 
 **Acceptance Criteria**
 
 - AC-02 (BR-10): _Given_ guru A membimbing siswa di perusahaan X dan Y, _When_ Kaprog memplot siswa baru di Z ke guru A, _Then_ terbit surat tugas baru guru A untuk perusahaan Z tanpa mengubah surat X dan Y.
 - AC-25 (BR-12, BR-13): _Given_ siswa berpindah dari guru A ke guru B, _When_ Kaprog menyimpan, _Then_ surat guru A diterbitkan ulang tanpa siswa itu, surat guru B diterbitkan dengan siswa itu, dan histori bimbingan ikut pindah.
-- AC-74 (BR-12): _Given_ guru A sudah membimbing 10 siswa di perusahaan X, _When_ Kaprog memplot siswa ke-11 ke guru A di perusahaan X, _Then_ ditolak dengan pesan batas 10 siswa.
+- AC-74 (BR-12): _Given_ guru A sudah membimbing banyak siswa di perusahaan X, _When_ Kaprog memplot siswa lain ke guru A di perusahaan Y, _Then_ plotting berhasil tanpa batas jumlah per guru; kuota perusahaan tetap membatasi jumlah siswa per perusahaan.
 
 ### 6.6 Bimbingan
 
@@ -387,15 +391,15 @@ Bagian ini mendaftar kemampuan fungsional per peran. Tampilan, tata letak, dan k
 
 ### 7.2 Siswa
 
-| Layar        | Fungsi                                                                                                                                                                                                     |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Beranda      | Langkah siswa sekarang dan aksi berikutnya, posisi dalam alur, pemberitahuan penting, guru dan perusahaan setelah ditetapkan, FAQ pilihan, kontak Hubin; tanpa pengajuan aktif hanya "Mulai pengajuan PKL" |
-| Pengajuan    | Buat (pencarian perusahaan + isian otomatis, peringatan nama mirip), detail dengan linimasa dan riwayat tindakan, catatan penolakan, tandai surat sudah diserahkan, unggah surat balasan, batalkan         |
-| Dokumen Saya | Surat pengantar, lembar pengesahan, surat keterangan PKL; unduh                                                                                                                                            |
-| Bimbingan    | Unggah berkas + keterangan, feedback, penghitung interaksi, tandai Bagian Akhir setelah 4 interaksi                                                                                                        |
-| Laporan      | Unggah laporan final (PDF), posisi 5-TTD, catatan reject, unggah revisi (PDF)                                                                                                                              |
-| Sidang       | Jadwal, ruang, waktu, status kesiapan                                                                                                                                                                      |
-| Nilai        | Nilai setelah dirilis, beserta rinciannya                                                                                                                                                                  |
+| Layar        | Fungsi                                                                                                                                                                                                                                                                                                |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Beranda      | Langkah siswa sekarang dan aksi berikutnya, posisi dalam alur, pemberitahuan penting, guru dan perusahaan setelah ditetapkan, FAQ pilihan, kontak Hubin; tanpa pengajuan aktif hanya "Mulai pengajuan PKL"                                                                                            |
+| Pengajuan    | Buat (pencarian perusahaan + isian otomatis, peringatan nama mirip), atau usulan perusahaan baru (nama, alamat, telepon, email, kontak CP) dengan daftar status usulan; detail dengan linimasa dan riwayat tindakan, catatan penolakan, tandai surat sudah diserahkan, unggah surat balasan, batalkan |
+| Dokumen Saya | Surat pengantar, lembar pengesahan, surat keterangan PKL; unduh                                                                                                                                                                                                                                       |
+| Bimbingan    | Unggah berkas + keterangan, feedback, penghitung interaksi, tandai Bagian Akhir setelah 4 interaksi                                                                                                                                                                                                   |
+| Laporan      | Unggah laporan final (PDF), posisi 5-TTD, catatan reject, unggah revisi (PDF)                                                                                                                                                                                                                         |
+| Sidang       | Jadwal, ruang, waktu, status kesiapan                                                                                                                                                                                                                                                                 |
+| Nilai        | Nilai setelah dirilis, beserta rinciannya                                                                                                                                                                                                                                                             |
 
 ### 7.3 Wali Kelas, Guru, Kepsek
 
@@ -410,30 +414,30 @@ Bagian ini mendaftar kemampuan fungsional per peran. Tampilan, tata letak, dan k
 
 ### 7.4 Kaprog
 
-| Layar                                               | Fungsi                                                                                                                                                           |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pengajuan `[tab: Verifikasi \| Penerimaan]`         | Indikator kuota dan peringatan; terima dengan override beralasan; `tidak_ada_balasan` manual; tandai siswa mundur                                                |
-| Plotting `[tab: Perlu Plotting \| Beban Guru]`      | Pilih siswa (massal per perusahaan), usulan guru untuk susulan, indikator beban, batas 10 siswa per guru per perusahaan                                          |
-| Surat Tugas                                         | Daftar surat tugas pembimbing, terbitkan surat tugas visitasi                                                                                                    |
-| Laporan `[tab: Antrean TTD 2 \| Monitoring]`        | TTD massal dengan ringkasan, pengajuan/laporan macet                                                                                                             |
-| Sidang `[tab: Pool Siap Sidang \| Jadwal \| Nilai]` | Ceklis kesiapan; jadwal per tanggal dan geser per jadwal; daftar hadir dan berita acara; buka kunci nilai dan terbitkan ulang tautan; finalisasi dan rilis nilai |
-| Penilaian `[tab: Formulir \| Skema Penilaian]`      | Konfigurasi formulir (bagian, butir, opsi, duplikat), Skema: komponen, bobot, ambang, publish                                                                    |
-| Detail siswa                                        | Pusat informasi satu siswa, termasuk cetak formulir penilaian                                                                                                    |
+| Layar                                          | Fungsi                                                                                                                                                                                                                                                 |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Pengajuan                                      | Satu tabel pengajuan jurusan (nama, NIS, kelas, perusahaan, status) dengan aksi Detail, Setujui/Tolak, Terima, dan Tandai mundur sesuai status; indikator kuota dan peringatan; terima dengan override beralasan; `tidak_ada_balasan` manual           |
+| Plotting                                       | Satu halaman: tabel perusahaan (jumlah siswa jurusan, guru pembimbing) dan daftar beban guru; usulan guru untuk susulan; tidak ada batas per guru, kuota perusahaan (default 6) membatasi                                                              |
+| Surat Tugas                                    | Daftar surat tugas pembimbing, terbitkan surat tugas visitasi                                                                                                                                                                                          |
+| Laporan                                        | Satu tabel laporan jurusan: siswa, perusahaan, status (peran + status), dan aksi. Hanya baris di langkah 2 yang punya aksi Detail, Revisi, dan Verifikasi; baris lain tanpa aksi                                                                       |
+| Sidang `[tab: Siswa \| Jadwal]`                | Tab Siswa: tabel siswa dengan nilai, status, dan aksi sesuai status (jadwalkan, geser, tidak hadir, sidang ulang, finalkan, rilis, buka kunci, cetak). Tab Jadwal: tabel sesi (hari/sesi, tanggal, jumlah siswa, penguji) dengan detail sesi berurutan |
+| Penilaian `[tab: Formulir \| Skema Penilaian]` | Konfigurasi formulir (bagian, butir, opsi, duplikat), Skema: komponen, bobot, ambang, publish                                                                                                                                                          |
+| Detail siswa                                   | Pusat informasi satu siswa, termasuk cetak formulir penilaian                                                                                                                                                                                          |
 
 ### 7.5 Hubin
 
-| Layar                                                                         | Fungsi                                                                                                        |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Dashboard                                                                     | Metrik M3 dan M6, daftar macet, dan tugas yang menunggu                                                       |
-| Master Data `[tab: Perusahaan \| Signer Industri \| Penguji \| Akademik]`     | Resolver duplikat, merge, impor, verifikasi signer; data penguji; jurusan, kelas, penugasan Walas/Kaprog/guru |
-| Akun `[tab: Siswa \| Guru & Staf]`                                            | CRUD, kirim ulang tautan atur password, impor                                                                 |
-| Tahun Ajaran                                                                  | Impor ulang siswa (upsert NIS), nonaktifkan akun, kunci periode (satu Tahun Ajaran = satu periode PKL)        |
-| Detail siswa                                                                  | Pusat informasi satu siswa lintas jurusan, termasuk cetak formulir penilaian                                  |
-| Persuratan `[tab: Surat Pengantar \| Surat Keterangan]`                       | Penerbitan, pembatalan dan penerbitan ulang                                                                   |
-| Tindak Lanjut `[tab: Step Eksternal Macet \| Fallback TTD \| Link Eksternal]` | Kirim ulang, bukti TTD basah beralasan, cabut/terbit ulang beralasan                                          |
-| FAQ                                                                           | CRUD                                                                                                          |
-| Laporan `[tab: Ekspor Akreditasi \| Audit Log]`                               | Ekspor Excel; audit hanya Hubin                                                                               |
-| Pengaturan                                                                    | Nilai konfigurasi (BR-80) dan scan TTD Kepsek (BR-17)                                                         |
+| Layar                                                                               | Fungsi                                                                                                                                                  |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dashboard                                                                           | Metrik M3 dan M6, daftar macet, dan tugas yang menunggu                                                                                                 |
+| Master Data `[tab: Perusahaan \| Signer Industri \| Penguji \| Akademik \| Usulan]` | Resolver duplikat, merge, impor, verifikasi signer; data penguji; jurusan, kelas, penugasan Walas/Kaprog/guru; tinjau usulan perusahaan (setujui/tolak) |
+| Akun `[tab: Siswa \| Guru & Staf]`                                                  | CRUD, kirim ulang tautan atur password, impor                                                                                                           |
+| Tahun Ajaran                                                                        | Impor ulang siswa (upsert NIS), nonaktifkan akun, kunci periode (satu Tahun Ajaran = satu periode PKL)                                                  |
+| Detail siswa                                                                        | Pusat informasi satu siswa lintas jurusan, termasuk cetak formulir penilaian                                                                            |
+| Persuratan `[tab: Surat Pengantar \| Surat Keterangan]`                             | Penerbitan, pembatalan dan penerbitan ulang                                                                                                             |
+| Tindak Lanjut `[tab: Step Eksternal Macet \| Fallback TTD \| Link Eksternal]`       | Kirim ulang, bukti TTD basah beralasan, cabut/terbit ulang beralasan                                                                                    |
+| FAQ                                                                                 | CRUD                                                                                                                                                    |
+| Laporan `[tab: Ekspor Akreditasi \| Audit Log]`                                     | Ekspor Excel; audit hanya Hubin                                                                                                                         |
+| Pengaturan                                                                          | Nilai konfigurasi (BR-80) dan scan TTD Kepsek (BR-17)                                                                                                   |
 
 ### 7.6 Portal eksternal (tanpa menu internal)
 
@@ -528,7 +532,7 @@ Bagian ini mendaftar kemampuan fungsional per peran. Tampilan, tata letak, dan k
 
 **Disederhanakan**
 
-- Surat pengantar per kelompok maksimal 6 siswa; surat tugas per guru per perusahaan maksimal 10 siswa; perubahan = terbit ulang (BR-12, BR-13, BR-14).
+- Surat pengantar per kelompok maksimal 6 siswa; surat tugas per guru per perusahaan memuat siswa yang dibimbing, dibatasi kuota perusahaan (default 6); perubahan = terbit ulang (BR-12, BR-13, BR-14).
 - Login pertama lewat tautan atur password (BR-52); satu OTP email untuk seluruh pihak eksternal (BR-49).
 - Kuota = jumlah siswa `sedang_pkl` dengan peringatan dan override (BR-02).
 - Skala nilai tetap 0-100, bobot wajib 100%, ambang opsional (BR-45, BR-46).

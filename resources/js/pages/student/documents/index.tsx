@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { FileText } from 'lucide-react';
+import { EmptyState } from '@/components/empty-state';
 import Heading from '@/components/heading';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
@@ -36,10 +37,10 @@ export default function DocumentsIndex({
                 />
 
                 {letters.length === 0 ? (
-                    <p className="rounded-lg border border-dashed p-6 text-center text-body-sm text-muted-foreground">
+                    <EmptyState>
                         Belum ada dokumen. Surat pengantar muncul di sini
                         setelah Hubin menerbitkannya.
-                    </p>
+                    </EmptyState>
                 ) : (
                     <div className="space-y-3">
                         {letters.map((letter) => {

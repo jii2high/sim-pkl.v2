@@ -98,7 +98,8 @@ export const copy = {
         workload: 'Beban guru',
         assign: 'Plot ke guru',
         replace: 'Ganti guru',
-        capHint: 'Maksimal 10 siswa per guru per perusahaan.',
+        capHint:
+            'Kuota perusahaan (default 6 siswa) menentukan jumlah siswa; satu guru boleh membimbing beberapa perusahaan.',
     },
     visitasi: {
         title: 'Visitasi',

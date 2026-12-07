@@ -68,22 +68,6 @@ final class ReplaceSupervisor
                 ]);
             }
 
-            $currentIds = SupervisorAssignment::query()
-                ->where('teacher_user_id', $teacherUserId)
-                ->whereNull('ended_at')
-                ->whereHas('application', fn ($query) => $query->where('company_period_id', $period->id))
-                ->pluck('application_id')
-                ->map(fn ($id): int => (int) $id)
-                ->all();
-
-            $after = count(array_unique(array_merge($currentIds, [$application->id])));
-
-            if ($after > 10) {
-                throw ValidationException::withMessages([
-                    'teacher_user_id' => "Batas 10 siswa per guru per perusahaan terlampaui ({$after} siswa).",
-                ]);
-            }
-
             $now = now();
             $current->forceFill(['ended_at' => $now, 'end_reason' => 'diganti'])->save();
 

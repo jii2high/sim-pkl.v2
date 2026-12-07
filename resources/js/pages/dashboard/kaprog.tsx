@@ -1,7 +1,9 @@
 import { Head } from '@inertiajs/react';
 import { MetricCard } from '@/components/dashboard/metric-card';
 import { StuckList } from '@/components/dashboard/stuck-list';
-import { TaskCard } from '@/components/dashboard/task-card';
+import { TaskList } from '@/components/dashboard/task-list';
+import { FadeIn } from '@/components/motion/fade-in';
+import Heading from '@/components/heading';
 import { copy } from '@/copy';
 import type { DashboardProps } from '@/types/dashboard';
 
@@ -14,55 +16,75 @@ export default function KaprogDashboard({
         <>
             <Head title={copy.nav.dashboard} />
             <div className="space-y-6">
-                <div className="space-y-1">
-                    <h1 className="text-headline-lg">{copy.nav.dashboard}</h1>
-                    <p className="text-body-md text-muted-foreground">
-                        Ringkasan pengajuan, plotting, dan nilai jurusan Anda.
-                    </p>
-                </div>
+                <Heading
+                    title={copy.nav.dashboard}
+                    description="Ringkasan pengajuan, plotting, dan nilai jurusan Anda."
+                />
 
                 {metrics && (
-                    <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                        <MetricCard
-                            value={metrics.stuck}
-                            label="Macet"
-                            hint="Pengajuan dan laporan (M3)"
-                        />
-                        <MetricCard
-                            value={
-                                metrics.applications[
-                                    'menunggu_verifikasi_kaprog'
-                                ] ?? 0
-                            }
-                            label="Menunggu verifikasi"
-                        />
-                        <MetricCard
-                            value={
-                                metrics.applications[
-                                    'menunggu_balasan_perusahaan'
-                                ] ?? 0
-                            }
-                            label="Menunggu balasan"
-                        />
-                        <MetricCard
-                            value={metrics.reports['dalam_pengesahan'] ?? 0}
-                            label="Laporan dalam pengesahan"
-                        />
+                    <section
+                        aria-label="Metrik jurusan"
+                        className="grid auto-rows-fr gap-3 sm:grid-cols-2 lg:grid-cols-6"
+                    >
+                        <div className="lg:col-span-2">
+                            <FadeIn className="h-full">
+                                <MetricCard
+                                    emphasis
+                                    value={metrics.stuck}
+                                    label="Macet"
+                                    hint="Pengajuan dan laporan melewati ambang hari kerja"
+                                />
+                            </FadeIn>
+                        </div>
+                        <div className="lg:col-span-2">
+                            <FadeIn className="h-full" delay={0.03}>
+                                <MetricCard
+                                    emphasis
+                                    value={
+                                        metrics.applications[
+                                            'menunggu_verifikasi_kaprog'
+                                        ] ?? 0
+                                    }
+                                    label="Menunggu verifikasi"
+                                    hint="Pengajuan baru di jurusanmu"
+                                />
+                            </FadeIn>
+                        </div>
+                        <div className="lg:col-span-1">
+                            <FadeIn className="h-full" delay={0.06}>
+                                <MetricCard
+                                    value={
+                                        metrics.applications[
+                                            'menunggu_balasan_perusahaan'
+                                        ] ?? 0
+                                    }
+                                    label="Menunggu balasan"
+                                />
+                            </FadeIn>
+                        </div>
+                        <div className="lg:col-span-1">
+                            <FadeIn className="h-full" delay={0.09}>
+                                <MetricCard
+                                    value={
+                                        metrics.reports['dalam_pengesahan'] ?? 0
+                                    }
+                                    label="Laporan dalam pengesahan"
+                                />
+                            </FadeIn>
+                        </div>
                     </section>
                 )}
 
-                <section className="space-y-2">
-                    <h2 className="text-headline-sm">Kartu tugas</h2>
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                        {tasks.map((task) => (
-                            <TaskCard key={task.label} task={task} />
-                        ))}
-                    </div>
-                </section>
+                <section className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+                    <FadeIn className="space-y-2" delay={0.12}>
+                        <h2 className="text-headline-sm">To-do</h2>
+                        <TaskList tasks={tasks} />
+                    </FadeIn>
 
-                <section className="space-y-2">
-                    <h2 className="text-headline-sm">Macet</h2>
-                    <StuckList rows={stuck} />
+                    <FadeIn className="space-y-2" delay={0.15}>
+                        <h2 className="text-headline-sm">Macet</h2>
+                        <StuckList rows={stuck} />
+                    </FadeIn>
                 </section>
             </div>
         </>

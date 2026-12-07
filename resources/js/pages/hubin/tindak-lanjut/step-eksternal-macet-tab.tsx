@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { AlertTriangle, Send } from 'lucide-react';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { formatDate } from '@/lib/datetime';
@@ -30,10 +31,10 @@ export function StepEksternalMacetTab({
 
     if (reports.length === 0) {
         return (
-            <p className="rounded-lg border border-dashed p-6 text-center text-body-sm text-muted-foreground">
+            <EmptyState>
                 Tidak ada step eksternal yang macet. Semua penanda tangan
                 industri merespons tepat waktu.
-            </p>
+            </EmptyState>
         );
     }
 

@@ -62,7 +62,6 @@ class AssessmentController extends Controller
                 ->orderByDesc('starts_on')
                 ->get(['id', 'name', 'is_current']),
             'forms' => AssessmentFormResource::collection($forms),
-            'selectedFormId' => $request->integer('form') ?: null,
             'schemes' => GradingSchemeResource::collection($schemes),
             'selectedSchemeId' => $request->integer('scheme') ?: null,
         ]);

@@ -1,7 +1,9 @@
-import { useForm } from '@inertiajs/react';
-import { Copy, FilePlus2, FileText, Lock } from 'lucide-react';
+import { Link, useForm } from '@inertiajs/react';
+import { Copy, Eye, FilePlus2, Lock, Pencil, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { DataList, type DataColumn } from '@/components/data-list';
 import InputError from '@/components/input-error';
+import { RowActions } from '@/components/row-actions';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,17 +17,18 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import {
-    Empty,
-    EmptyDescription,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from '@/components/ui/empty';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { copy } from '@/copy';
-import { duplicate, store, update } from '@/routes/assessment/forms';
+import {
+    destroy as destroyForm,
+    duplicate,
+    edit as editForm,
+    preview as previewForm,
+    store,
+    update,
+} from '@/routes/assessment/forms';
 import type {
     AssessmentForm,
     AssessorType,
@@ -63,119 +66,252 @@ function locationLabel(form: AssessmentForm): string {
         : (form.academic_year_name ?? 'Periode belum diisi');
 }
 
-export function FormEditorTab({
-    forms,
-    majors,
-    years,
-    selectedFormId,
-}: {
-    forms: AssessmentForm[];
-    majors: MajorOption[];
-    years: YearOption[];
-    selectedFormId: number | null;
-}) {
-    const initialId = selectedFormId ?? forms[0]?.id ?? null;
-    const [selectedId, setSelectedId] = useState<number | null>(initialId);
-
-    useEffect(() => {
-        if (
-            selectedFormId !== null &&
-            forms.some((form) => form.id === selectedFormId)
-        ) {
-            setSelectedId(selectedFormId);
-        }
-    }, [selectedFormId, forms]);
-
-    const selected =
-        forms.find((form) => form.id === selectedId) ?? forms[0] ?? null;
+function FormStatus({ form }: { form: AssessmentForm }) {
+    const drafts =
+        !form.is_template &&
+        form.locked_at === null &&
+        (form.submissions_count ?? 0) === 0;
 
     return (
-        <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
-            <aside className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-label-lg font-semibold">
-                        {copy.penilaian.selectForm}
-                    </h2>
-                    <CreateFormDialog majors={majors} years={years} />
-                </div>
-
-                {forms.length === 0 ? (
-                    <p className="rounded-lg border border-dashed p-4 text-body-sm text-muted-foreground">
-                        {copy.penilaian.noForms}
-                    </p>
-                ) : (
-                    <div className="space-y-2">
-                        {forms.map((form) => (
-                            <button
-                                key={form.id}
-                                type="button"
-                                aria-pressed={selected?.id === form.id}
-                                onClick={() => setSelectedId(form.id)}
-                                className={
-                                    selected?.id === form.id
-                                        ? 'w-full rounded-lg border border-primary bg-primary/5 p-3 text-left'
-                                        : 'w-full rounded-lg border bg-card p-3 text-left hover:bg-muted/50'
-                                }
-                            >
-                                <span className="block text-label-md font-medium">
-                                    {form.title}
-                                </span>
-                                <span className="mt-1 block text-body-sm text-muted-foreground">
-                                    {form.major_name} · {locationLabel(form)}
-                                </span>
-                                <span className="mt-2 flex flex-wrap items-center gap-1">
-                                    <Badge variant="secondary">
-                                        {assessorLabel(form.assessor_type)}
-                                    </Badge>
-                                    {form.is_template && (
-                                        <Badge variant="outline">
-                                            Template
-                                        </Badge>
-                                    )}
-                                    {form.locked_at !== null && (
-                                        <Badge variant="outline">
-                                            <Lock aria-hidden /> Terkunci
-                                        </Badge>
-                                    )}
-                                    {typeof form.submissions_count ===
-                                        'number' &&
-                                        form.submissions_count > 0 && (
-                                            <Badge variant="outline">
-                                                {form.submissions_count} nilai
-                                            </Badge>
-                                        )}
-                                </span>
-                            </button>
-                        ))}
-                    </div>
-                )}
-            </aside>
-
-            {selected === null ? (
-                <Empty className="border">
-                    <EmptyHeader>
-                        <EmptyMedia variant="icon">
-                            <FileText aria-hidden />
-                        </EmptyMedia>
-                        <EmptyTitle>{copy.penilaian.noForms}</EmptyTitle>
-                        <EmptyDescription>
-                            {copy.penilaian.noFormsHint}
-                        </EmptyDescription>
-                    </EmptyHeader>
-                </Empty>
-            ) : (
-                <FormEditor
-                    key={`${selected.id}-${selected.updated_at ?? ''}`}
-                    form={selected}
-                    majors={majors}
-                    years={years}
-                />
+        <div className="flex flex-wrap gap-1">
+            {form.is_template && <Badge variant="outline">Template</Badge>}
+            {form.locked_at !== null && (
+                <Badge variant="outline">
+                    <Lock aria-hidden /> Terkunci
+                </Badge>
             )}
+            {(form.submissions_count ?? 0) > 0 && (
+                <Badge variant="outline">{form.submissions_count} nilai</Badge>
+            )}
+            {drafts && <Badge variant="outline">Draf</Badge>}
         </div>
     );
 }
 
-function FormEditor({
+function FormAddOns({ form }: { form: AssessmentForm }) {
+    const items = [
+        form.uses_time_allocation ? 'Alokasi Waktu' : null,
+        form.has_attendance ? 'Kehadiran' : null,
+        form.has_notes ? 'Catatan' : null,
+    ].filter((item): item is string => item !== null);
+
+    if (items.length === 0) {
+        return <span className="text-muted-foreground">—</span>;
+    }
+
+    return (
+        <div className="flex flex-wrap gap-1">
+            {items.map((item) => (
+                <Badge key={item} variant="outline">
+                    {item}
+                </Badge>
+            ))}
+        </div>
+    );
+}
+
+function DeleteFormDialog({
+    form,
+    open,
+    onOpenChange,
+}: {
+    form: AssessmentForm;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+}) {
+    const deletion = useForm({});
+    const errors = deletion.errors as Record<string, string | undefined>;
+
+    const submit = (): void => {
+        deletion.delete(destroyForm.url(form.id), {
+            preserveScroll: true,
+            onSuccess: () => onOpenChange(false),
+        });
+    };
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Hapus formulir?</DialogTitle>
+                    <DialogDescription>
+                        Formulir “{form.title}” akan dihapus permanen. Tindakan
+                        ini tidak dapat dibatalkan.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <InputError message={errors.form} />
+
+                <DialogFooter>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => onOpenChange(false)}
+                        disabled={deletion.processing}
+                    >
+                        Batal
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="destructive"
+                        onClick={submit}
+                        disabled={deletion.processing}
+                    >
+                        {deletion.processing && <Spinner />} Hapus formulir
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+function FormRowActions({
+    form,
+    majors,
+    years,
+}: {
+    form: AssessmentForm;
+    majors: MajorOption[];
+    years: YearOption[];
+}) {
+    const [duplicateOpen, setDuplicateOpen] = useState(false);
+    const [deleteOpen, setDeleteOpen] = useState(false);
+    const readOnly = form.is_template || form.locked_at !== null;
+    const cannotDelete = readOnly || (form.submissions_count ?? 0) > 0;
+
+    return (
+        <>
+            <RowActions label={`Aksi ${form.title}`}>
+                <DropdownMenuItem asChild>
+                    <a
+                        href={previewForm.url(form.id)}
+                        target="_blank"
+                        rel="noreferrer"
+                    >
+                        <Eye aria-hidden /> Lihat
+                    </a>
+                </DropdownMenuItem>
+
+                <DropdownMenuItem onSelect={() => setDuplicateOpen(true)}>
+                    <Copy aria-hidden /> Duplikat
+                </DropdownMenuItem>
+
+                <DropdownMenuItem asChild disabled={readOnly}>
+                    {readOnly ? (
+                        <span>
+                            <Pencil aria-hidden /> Edit
+                        </span>
+                    ) : (
+                        <Link href={editForm.url(form.id)}>
+                            <Pencil aria-hidden /> Edit
+                        </Link>
+                    )}
+                </DropdownMenuItem>
+
+                <DropdownMenuItem
+                    variant="destructive"
+                    disabled={cannotDelete}
+                    onSelect={() => setDeleteOpen(true)}
+                >
+                    <Trash2 aria-hidden /> Hapus
+                </DropdownMenuItem>
+            </RowActions>
+
+            {duplicateOpen && (
+                <DuplicateFormDialog
+                    form={form}
+                    majors={majors}
+                    years={years}
+                    open
+                    onOpenChange={(open) => {
+                        if (!open) {
+                            setDuplicateOpen(false);
+                        }
+                    }}
+                />
+            )}
+
+            {deleteOpen && (
+                <DeleteFormDialog
+                    form={form}
+                    open
+                    onOpenChange={(open) => {
+                        if (!open) {
+                            setDeleteOpen(false);
+                        }
+                    }}
+                />
+            )}
+        </>
+    );
+}
+
+export function FormEditorTab({
+    forms,
+    majors,
+    years,
+}: {
+    forms: AssessmentForm[];
+    majors: MajorOption[];
+    years: YearOption[];
+}) {
+    const columns: DataColumn<AssessmentForm>[] = [
+        {
+            key: 'title',
+            label: 'Judul',
+            render: (form) => (
+                <div className="space-y-0.5">
+                    <p className="font-medium">{form.title}</p>
+                    <p className="text-label-sm text-muted-foreground">
+                        {form.major_name} · {locationLabel(form)}
+                    </p>
+                </div>
+            ),
+        },
+        {
+            key: 'assessor',
+            label: 'Asesor',
+            render: (form) => assessorLabel(form.assessor_type),
+        },
+        {
+            key: 'addons',
+            label: 'Add-on',
+            render: (form) => <FormAddOns form={form} />,
+        },
+        {
+            key: 'status',
+            label: 'Status',
+            render: (form) => <FormStatus form={form} />,
+        },
+    ];
+
+    return (
+        <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="space-y-0.5">
+                    <h2 className="text-headline-sm">
+                        {copy.penilaian.selectForm}
+                    </h2>
+                    <p className="text-body-sm text-muted-foreground">
+                        Kelola formulir penilaian jurusanmu.
+                    </p>
+                </div>
+                <CreateFormDialog majors={majors} years={years} />
+            </div>
+
+            <DataList
+                items={forms}
+                columns={columns}
+                actions={(form) => (
+                    <FormRowActions form={form} majors={majors} years={years} />
+                )}
+                empty={copy.penilaian.noForms}
+            />
+        </div>
+    );
+}
+
+export function FormEditor({
     form,
     majors,
     years,
@@ -251,6 +387,12 @@ function FormEditor({
                                     form={form}
                                     majors={majors}
                                     years={years}
+                                    trigger={
+                                        <Button type="button" variant="outline">
+                                            <Copy aria-hidden />{' '}
+                                            {copy.penilaian.duplicate}
+                                        </Button>
+                                    }
                                 />
                                 {!readOnly && (
                                     <Button
@@ -558,7 +700,7 @@ function CreateFormDialog({
 
                     <div className="grid gap-1">
                         <label className="text-body-sm" htmlFor="new-assessor">
-                            Penilai
+                            Jenis formulir
                         </label>
                         <select
                             id="new-assessor"
@@ -571,10 +713,8 @@ function CreateFormDialog({
                                 )
                             }
                         >
-                            <option value="industry">
-                                Pembimbing industri
-                            </option>
-                            <option value="defense">Penguji sidang</option>
+                            <option value="industry">Penilaian industri</option>
+                            <option value="defense">Sidang</option>
                         </select>
                         <InputError message={errors.assessor_type} />
                     </div>
@@ -598,16 +738,24 @@ function CreateFormDialog({
     );
 }
 
-function DuplicateFormDialog({
+export function DuplicateFormDialog({
     form,
     majors,
     years,
+    trigger,
+    open: controlledOpen,
+    onOpenChange,
 }: {
     form: AssessmentForm;
     majors: MajorOption[];
     years: YearOption[];
+    trigger?: React.ReactNode;
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
 }) {
-    const [open, setOpen] = useState(false);
+    const [internalOpen, setInternalOpen] = useState(false);
+    const open = controlledOpen ?? internalOpen;
+    const setOpen = onOpenChange ?? setInternalOpen;
 
     const defaultYear =
         form.academic_year_id ??
@@ -618,7 +766,7 @@ function DuplicateFormDialog({
     const duplication = useForm({
         major_id: form.major_id,
         academic_year_id: defaultYear,
-        title: `${form.title} (salinan)`,
+        title: `${form.title} - Copy`,
     });
 
     const errors = duplication.errors as Record<string, string | undefined>;
@@ -631,7 +779,7 @@ function DuplicateFormDialog({
         duplication.setData({
             major_id: form.major_id,
             academic_year_id: defaultYear,
-            title: `${form.title} (salinan)`,
+            title: `${form.title} - Copy`,
         });
         duplication.clearErrors();
         // Reset only when the dialog opens.
@@ -640,11 +788,9 @@ function DuplicateFormDialog({
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-                <Button type="button" variant="outline">
-                    <Copy aria-hidden /> {copy.penilaian.duplicate}
-                </Button>
-            </DialogTrigger>
+            {trigger !== undefined && (
+                <DialogTrigger asChild>{trigger}</DialogTrigger>
+            )}
             <DialogContent className="sm:max-w-lg">
                 <DialogHeader>
                     <DialogTitle>{copy.penilaian.duplicate}</DialogTitle>

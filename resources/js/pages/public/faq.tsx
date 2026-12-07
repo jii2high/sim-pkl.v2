@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import {
@@ -9,6 +9,8 @@ import {
 } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { EmptyState } from '@/components/empty-state';
+import { Pagination } from '@/components/pagination';
 import { index as faqIndex } from '@/routes/faq';
 import type { FaqItem, Paginated } from '@/types/content';
 
@@ -64,11 +66,11 @@ export default function Faq({
                 </form>
 
                 {faqs.data.length === 0 ? (
-                    <p className="rounded-lg border border-dashed p-8 text-center text-body-sm text-muted-foreground">
+                    <EmptyState className="p-8">
                         {filters.q === ''
                             ? 'Belum ada FAQ yang diterbitkan.'
                             : `Tidak ada FAQ yang cocok dengan “${filters.q}”.`}
-                    </p>
+                    </EmptyState>
                 ) : (
                     <Accordion
                         type="single"
@@ -93,41 +95,7 @@ export default function Faq({
                     </Accordion>
                 )}
 
-                {faqs.meta.last_page > 1 && (
-                    <nav
-                        aria-label="Halaman FAQ"
-                        className="flex flex-wrap items-center justify-center gap-1"
-                    >
-                        {faqs.meta.links.map((link) =>
-                            link.url === null ? (
-                                <span
-                                    key={link.label}
-                                    className="min-h-touch px-3 py-2 text-body-sm text-muted-foreground"
-                                    dangerouslySetInnerHTML={{
-                                        __html: link.label,
-                                    }}
-                                />
-                            ) : (
-                                <Button
-                                    key={link.label}
-                                    asChild
-                                    variant={
-                                        link.active ? 'default' : 'outline'
-                                    }
-                                    size="sm"
-                                >
-                                    <Link
-                                        href={link.url}
-                                        preserveScroll
-                                        dangerouslySetInnerHTML={{
-                                            __html: link.label,
-                                        }}
-                                    />
-                                </Button>
-                            ),
-                        )}
-                    </nav>
-                )}
+                <Pagination pagination={faqs} label="Halaman FAQ" />
             </div>
         </>
     );

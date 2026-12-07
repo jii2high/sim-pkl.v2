@@ -1,20 +1,24 @@
-import { Head, Link, useForm } from '@inertiajs/react';
-import {
-    CalendarClock,
-    Download,
-    FileCheck2,
-    FilePlus2,
-    Users,
-} from 'lucide-react';
+import { Head, useForm } from '@inertiajs/react';
+import { CalendarClock, Download, FilePlus2 } from 'lucide-react';
+import { useState } from 'react';
+import { DataList, type DataColumn } from '@/components/data-list';
+import { EmptyState } from '@/components/empty-state';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { copy } from '@/copy';
+import { formatDate } from '@/lib/datetime';
 import { store as storeVisitation } from '@/routes/visitation';
 import type {
     SupervisorLetter,
@@ -22,6 +26,8 @@ import type {
     VisitationLetter,
     VisitationTeacherOption,
 } from '@/types/supervision';
+
+type Letter = SupervisorLetter | VisitationLetter;
 
 function addDays(date: string, days: number): string {
     if (date === '') {
@@ -176,145 +182,275 @@ function VisitationIssueForm({
     );
 }
 
-function LetterList({ letters }: { letters: SupervisorLetter[] }) {
-    if (letters.length === 0) {
-        return (
-            <p className="rounded-lg border border-dashed p-6 text-center text-body-sm text-muted-foreground">
-                Belum ada surat tugas pembimbing.
-            </p>
-        );
+function LetterDetailDialog({
+    letter,
+    kind,
+    open,
+    onOpenChange,
+}: {
+    letter: Letter | null;
+    kind: 'pembimbing' | 'visitasi';
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+}) {
+    if (letter === null) {
+        return null;
     }
 
     return (
-        <div className="space-y-3">
-            {letters.map((letter) => (
-                <Card key={letter.id} className="gap-2 py-3">
-                    <CardContent className="space-y-2 px-4">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                            <p className="flex items-center gap-2 font-medium">
-                                <FileCheck2
-                                    className="size-4 text-muted-foreground"
-                                    aria-hidden
-                                />
-                                {letter.number}
-                            </p>
-                            <StatusBadge status={letter.status} />
-                        </div>
-                        <p className="text-body-sm text-muted-foreground">
-                            {letter.company?.name ?? '-'} ·{' '}
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+                <DialogHeader>
+                    <DialogTitle>{letter.number}</DialogTitle>
+                    <DialogDescription>
+                        {kind === 'pembimbing'
+                            ? 'Surat tugas pembimbing'
+                            : copy.visitasi.title}
+                    </DialogDescription>
+                </DialogHeader>
+
+                <div className="space-y-4">
+                    <div className="grid gap-1 text-body-sm">
+                        <p>
+                            <span className="text-muted-foreground">
+                                Perusahaan:{' '}
+                            </span>
+                            {letter.company?.name ?? '-'}
+                        </p>
+                        <p>
+                            <span className="text-muted-foreground">
+                                Guru:{' '}
+                            </span>
                             {letter.supervisor?.name ?? '-'}
                         </p>
-                        <p className="flex items-center gap-2 text-body-sm">
-                            <Users
-                                className="size-3.5 text-muted-foreground"
-                                aria-hidden
-                            />
-                            {letter.members.length} siswa
+                        <p>
+                            <span className="text-muted-foreground">
+                                Diterbitkan:{' '}
+                            </span>
+                            {formatDate(letter.issued_at)}
                         </p>
-                        <Button asChild size="sm" variant="outline">
-                            <a href={letter.download_url}>
-                                <Download className="size-4" aria-hidden />
-                                Unduh PDF
-                            </a>
-                        </Button>
-                    </CardContent>
-                </Card>
-            ))}
-        </div>
+                        {letter.valid_until && (
+                            <p>
+                                <span className="text-muted-foreground">
+                                    Berlaku sampai:{' '}
+                                </span>
+                                {formatDate(letter.valid_until)}
+                            </p>
+                        )}
+                        <p className="flex items-center gap-2">
+                            <span className="text-muted-foreground">
+                                Status:
+                            </span>
+                            <StatusBadge status={letter.status} />
+                        </p>
+                    </div>
+
+                    <div className="overflow-x-auto rounded-lg border">
+                        <table className="w-full text-left text-body-sm">
+                            <thead className="bg-muted/50 text-label-sm text-muted-foreground">
+                                <tr>
+                                    <th className="p-2 font-semibold">Nama</th>
+                                    <th className="p-2 font-semibold">NIS</th>
+                                    <th className="p-2 font-semibold">Kelas</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y">
+                                {letter.members.map((member) => (
+                                    <tr key={member.nis}>
+                                        <td className="p-2">{member.name}</td>
+                                        <td className="data-tabular p-2">
+                                            {member.nis}
+                                        </td>
+                                        <td className="p-2">
+                                            {member.classroom}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {'documents' in letter && letter.documents.length > 0 && (
+                        <div className="space-y-1">
+                            <p className="text-label-lg">Dokumentasi</p>
+                            <ul className="space-y-1">
+                                {letter.documents.map((document) => (
+                                    <li key={document.id}>
+                                        <a
+                                            href={document.url}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="text-body-sm text-primary underline"
+                                        >
+                                            Dokumentasi{' '}
+                                            {formatDate(document.uploaded_at)}
+                                        </a>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+
+                    <Button asChild>
+                        <a href={letter.download_url}>
+                            <Download className="size-4" aria-hidden />
+                            Unduh PDF
+                        </a>
+                    </Button>
+                </div>
+            </DialogContent>
+        </Dialog>
     );
 }
 
 export default function KaprogSuratTugasIndex({
-    tab = 'pembimbing',
     letters,
     visitations,
     visitation_companies,
     visitation_teachers,
     visit_validity_days,
 }: {
-    tab?: string;
     letters: SupervisorLetter[];
     visitations: VisitationLetter[];
     visitation_companies: VisitationCompany[];
     visitation_teachers: VisitationTeacherOption[];
     visit_validity_days: number;
 }) {
+    const [selected, setSelected] = useState<{
+        letter: Letter;
+        kind: 'pembimbing' | 'visitasi';
+    } | null>(null);
+    const [open, setOpen] = useState(false);
+
+    const openDetail = (letter: Letter, kind: 'pembimbing' | 'visitasi') => {
+        setSelected({ letter, kind });
+        setOpen(true);
+    };
+
+    const supervisorColumns: DataColumn<SupervisorLetter>[] = [
+        {
+            key: 'number',
+            label: 'Nomor',
+            render: (row) => <span className="font-medium">{row.number}</span>,
+        },
+        {
+            key: 'company',
+            label: 'Perusahaan',
+            render: (row) => row.company?.name ?? '-',
+        },
+        {
+            key: 'supervisor',
+            label: 'Guru',
+            render: (row) => row.supervisor?.name ?? '-',
+        },
+        {
+            key: 'members',
+            label: 'Siswa',
+            render: (row) => (
+                <span className="data-tabular">{row.members.length} siswa</span>
+            ),
+        },
+        {
+            key: 'status',
+            label: 'Status',
+            render: (row) => <StatusBadge status={row.status} />,
+        },
+    ];
+
+    const visitationColumns: DataColumn<VisitationLetter>[] = [
+        {
+            key: 'number',
+            label: 'Nomor',
+            render: (row) => <span className="font-medium">{row.number}</span>,
+        },
+        {
+            key: 'company',
+            label: 'Perusahaan',
+            render: (row) => row.company?.name ?? '-',
+        },
+        {
+            key: 'supervisor',
+            label: 'Guru',
+            render: (row) => row.supervisor?.name ?? '-',
+        },
+        {
+            key: 'valid',
+            label: 'Berlaku sampai',
+            render: (row) =>
+                row.valid_until === null ? '-' : formatDate(row.valid_until),
+        },
+        {
+            key: 'status',
+            label: 'Status',
+            render: (row) => <StatusBadge status={row.status} />,
+        },
+    ];
+
     return (
         <>
             <Head title={copy.nav.suratTugas} />
 
-            <div className="space-y-6">
+            <div className="space-y-8">
                 <Heading
                     title={copy.nav.suratTugas}
                     description="Surat tugas pembimbing dan visitasi."
                 />
 
-                <Tabs value={tab}>
-                    <TabsList variant="line" className="w-full justify-start">
-                        <TabsTrigger value="pembimbing" asChild>
-                            <Link
-                                href="/surat-tugas?tab=pembimbing"
-                                preserveScroll
+                <section className="space-y-3">
+                    <h2 className="text-headline-sm">Surat tugas pembimbing</h2>
+                    <DataList
+                        items={letters}
+                        columns={supervisorColumns}
+                        actions={(row) => (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => openDetail(row, 'pembimbing')}
                             >
-                                Pembimbing
-                            </Link>
-                        </TabsTrigger>
-                        <TabsTrigger value="visitasi" asChild>
-                            <Link
-                                href="/surat-tugas?tab=visitasi"
-                                preserveScroll
-                            >
-                                {copy.visitasi.title}
-                            </Link>
-                        </TabsTrigger>
-                    </TabsList>
+                                Detail
+                            </Button>
+                        )}
+                        empty="Belum ada surat tugas pembimbing."
+                    />
+                </section>
 
-                    <TabsContent value="pembimbing" className="pt-4">
-                        <LetterList letters={letters} />
-                    </TabsContent>
+                <section className="space-y-3">
+                    <h2 className="text-headline-sm">{copy.visitasi.title}</h2>
+                    <VisitationIssueForm
+                        companies={visitation_companies}
+                        teachers={visitation_teachers}
+                        validityDays={visit_validity_days}
+                    />
 
-                    <TabsContent value="visitasi" className="space-y-4 pt-4">
-                        <VisitationIssueForm
-                            companies={visitation_companies}
-                            teachers={visitation_teachers}
-                            validityDays={visit_validity_days}
+                    {visitations.length === 0 ? (
+                        <EmptyState>Belum ada surat tugas visitasi.</EmptyState>
+                    ) : (
+                        <DataList
+                            items={visitations}
+                            columns={visitationColumns}
+                            actions={(row) => (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => openDetail(row, 'visitasi')}
+                                >
+                                    Detail
+                                </Button>
+                            )}
+                            empty="Belum ada surat tugas visitasi."
                         />
-                        <div className="space-y-3">
-                            {visitations.map((letter) => (
-                                <Card key={letter.id} className="gap-2 py-3">
-                                    <CardContent className="space-y-2 px-4">
-                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                            <p className="font-medium">
-                                                {letter.number}
-                                            </p>
-                                            <StatusBadge
-                                                status={letter.status}
-                                            />
-                                        </div>
-                                        <p className="text-body-sm text-muted-foreground">
-                                            {letter.company?.name ?? '-'} ·{' '}
-                                            {letter.supervisor?.name ?? '-'}
-                                        </p>
-                                        <Button
-                                            asChild
-                                            size="sm"
-                                            variant="outline"
-                                        >
-                                            <a href={letter.download_url}>
-                                                <Download
-                                                    className="size-4"
-                                                    aria-hidden
-                                                />
-                                                Unduh PDF
-                                            </a>
-                                        </Button>
-                                    </CardContent>
-                                </Card>
-                            ))}
-                        </div>
-                    </TabsContent>
-                </Tabs>
+                    )}
+                </section>
             </div>
+
+            <LetterDetailDialog
+                letter={selected?.letter ?? null}
+                kind={selected?.kind ?? 'pembimbing'}
+                open={open}
+                onOpenChange={setOpen}
+            />
         </>
     );
 }

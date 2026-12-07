@@ -6,6 +6,7 @@ use App\Actions\Academic\AssignStaff;
 use App\Actions\Academic\EndStaffAssignment;
 use App\Actions\Academic\SaveClass;
 use App\Actions\Academic\SaveJurusan;
+use App\Enums\CompanyProposalStatus;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Academic\AssignStaffRequest;
@@ -15,12 +16,14 @@ use App\Http\Resources\Academic\AcademicYearResource;
 use App\Http\Resources\Academic\ClassroomResource;
 use App\Http\Resources\Academic\MajorResource;
 use App\Http\Resources\Academic\StaffAssignmentResource;
+use App\Http\Resources\Company\CompanyProposalResource;
 use App\Http\Resources\Company\CompanyResource;
 use App\Http\Resources\Company\ExternalPersonResource;
 use App\Models\AcademicStaffAssignment;
 use App\Models\AcademicYear;
 use App\Models\Classroom;
 use App\Models\Company;
+use App\Models\CompanyProposal;
 use App\Models\ExternalPerson;
 use App\Models\Major;
 use App\Models\User;
@@ -85,8 +88,24 @@ class AcademicController extends Controller
 
         $tab = (string) $request->query('tab', 'akademik');
 
+        $pendingProposals = CompanyProposal::query()
+            ->with(['student.user', 'academicYear'])
+            ->where('status', CompanyProposalStatus::Menunggu->value)
+            ->latest('id')
+            ->get();
+
+        $reviewedProposals = CompanyProposal::query()
+            ->with(['student.user', 'academicYear'])
+            ->whereIn('status', [
+                CompanyProposalStatus::Divalidasi->value,
+                CompanyProposalStatus::Ditolak->value,
+            ])
+            ->latest('id')
+            ->limit(50)
+            ->get();
+
         return Inertia::render('hubin/master-data/index', [
-            'tab' => in_array($tab, ['akademik', 'perusahaan', 'signer', 'penguji'], true)
+            'tab' => in_array($tab, ['akademik', 'perusahaan', 'signer', 'penguji', 'usulan'], true)
                 ? $tab
                 : 'akademik',
             'majors' => MajorResource::collection($majors),
@@ -97,6 +116,7 @@ class AcademicController extends Controller
             'companies' => CompanyResource::collection($companies),
             'signers' => ExternalPersonResource::collection($signers),
             'examiners' => ExternalPersonResource::collection($examiners),
+            'proposals' => CompanyProposalResource::collection($pendingProposals->concat($reviewedProposals)),
         ]);
     }
 

@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { AlertTriangle, Building2, FileText, Users } from 'lucide-react';
 import { useState } from 'react';
+import { EmptyState } from '@/components/empty-state';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -106,9 +107,9 @@ export function SuratPengantarTab({
                 )}
 
                 {groups.length === 0 ? (
-                    <p className="rounded-lg border border-dashed p-6 text-center text-body-sm text-muted-foreground">
+                    <EmptyState>
                         Belum ada kelompok yang menunggu surat pengantar.
-                    </p>
+                    </EmptyState>
                 ) : (
                     <div className="space-y-3">
                         {groups.map((group) => (
@@ -186,9 +187,9 @@ export function SuratPengantarTab({
                 </h3>
 
                 {letters.length === 0 ? (
-                    <p className="rounded-lg border border-dashed p-6 text-center text-body-sm text-muted-foreground">
+                    <EmptyState>
                         Belum ada surat pengantar yang diterbitkan.
-                    </p>
+                    </EmptyState>
                 ) : (
                     <Card className="gap-0 py-0">
                         <ul className="divide-y">
