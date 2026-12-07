@@ -62,6 +62,27 @@ final class VisibleTo
     }
 
     /**
+     * Majors where the active Kaprog holds a Kaprog assignment. Strictly
+     * narrower than `majorIds()`: a major they only supervise in (guru
+     * assignment) is excluded, so they can only manage the assessment forms and
+     * schemes of their own major.
+     *
+     * @return list<int>
+     */
+    public function managedMajorIds(): array
+    {
+        if ($this->role !== Role::Kaprog) {
+            return [];
+        }
+
+        $ids = $this->assignmentIds('kaprog', 'major_id');
+
+        sort($ids);
+
+        return $ids;
+    }
+
+    /**
      * The student record owned by the active student user, if any.
      */
     public function studentId(): ?int

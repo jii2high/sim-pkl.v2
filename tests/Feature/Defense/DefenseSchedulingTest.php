@@ -32,6 +32,22 @@ function m74DefensePayload(int $applicationId, int $examinerId, string $time = '
     ];
 }
 
+/**
+ * @param  list<int>  $applicationIds
+ * @return array<string, mixed>
+ */
+function m9DefenseSessionPayload(array $applicationIds, int $examinerId, string $time = '08:00', string $room = 'Ruang Sesi', bool $ack = false): array
+{
+    return [
+        'application_ids' => $applicationIds,
+        'scheduled_date' => now()->addDays(7)->toDateString(),
+        'starts_at' => $time,
+        'room' => $room,
+        'examiner_external_person_id' => $examinerId,
+        'acknowledge_conflict' => $ack,
+    ];
+}
+
 it('AC-06: jadwal ditolak bila Skema jurusan belum dipublikasikan', function () {
     $world = $this->defenseWorld();
     $application = $this->defenseStudent($world, 'Siswa A');
@@ -125,21 +141,23 @@ it('AC-80: bentrok penguji diperingatkan dan boleh dilanjutkan setelah disetujui
     $a = $this->defenseStudent($world, 'Siswa A');
     $b = $this->defenseStudent($world, 'Siswa B');
 
+    // Penguji A di Ruang 1 pada 10:00.
     $this->actingAs($world['kaprog'])
         ->withSession(['active_role' => Role::Kaprog->value])
-        ->post(route('defense.store'), m74DefensePayload($a->id, $world['examinerA']->id, '10:00'))
+        ->post(route('defense.store'), m74DefensePayload($a->id, $world['examinerA']->id, '10:00', 'Ruang 1'))
         ->assertRedirect();
 
+    // Penguji yang sama, waktu beririsan, ruang berbeda → bentrok penguji.
     $this->actingAs($world['kaprog'])
         ->withSession(['active_role' => Role::Kaprog->value])
-        ->post(route('defense.store'), m74DefensePayload($b->id, $world['examinerA']->id, '10:00'))
+        ->post(route('defense.store'), m74DefensePayload($b->id, $world['examinerA']->id, '10:00', 'Ruang 2'))
         ->assertSessionHasErrors('conflicts');
 
     expect(DefenseSchedule::query()->count())->toBe(1);
 
     $this->actingAs($world['kaprog'])
         ->withSession(['active_role' => Role::Kaprog->value])
-        ->post(route('defense.store'), m74DefensePayload($b->id, $world['examinerA']->id, '10:00', 'Ruang 1', true))
+        ->post(route('defense.store'), m74DefensePayload($b->id, $world['examinerA']->id, '10:00', 'Ruang 2', true))
         ->assertRedirect();
 
     expect(DefenseSchedule::query()->where('status', 'scheduled')->count())->toBe(2);
@@ -160,4 +178,78 @@ it('menolak Kaprog menjadwalkan jurusan di luar cakupannya', function () {
         ->withSession(['active_role' => Role::Kaprog->value])
         ->post(route('defense.store'), m74DefensePayload($application->id, $world['examinerA']->id))
         ->assertNotFound();
+});
+
+it('AC-06: Kaprog menjadwalkan beberapa siswa ke satu sesi dalam sekali kirim', function () {
+    $world = $this->defenseWorld();
+    $a = $this->defenseStudent($world, 'Siswa Sesi A');
+    $b = $this->defenseStudent($world, 'Siswa Sesi B');
+    $c = $this->defenseStudent($world, 'Siswa Sesi C');
+
+    $this->actingAs($world['kaprog'])
+        ->withSession(['active_role' => Role::Kaprog->value])
+        ->post(route('defense.session.store'), m9DefenseSessionPayload([$a->id, $b->id, $c->id], $world['examinerA']->id))
+        ->assertRedirect();
+
+    $rows = DefenseSchedule::query()->orderBy('session_order')->get();
+
+    expect($rows)->toHaveCount(3)
+        ->and($rows->pluck('session_order')->all())->toBe([0, 1, 2])
+        ->and($rows->pluck('room')->unique()->values()->all())->toBe(['Ruang Sesi'])
+        ->and($rows->pluck('starts_at')->unique()->values()->all())->toBe(['08:00:00'])
+        ->and($rows->pluck('application_id')->unique()->count())->toBe(3)
+        ->and($rows->pluck('status')->map(fn ($status): string => $status->value)->unique()->values()->all())->toBe(['scheduled']);
+})->group('AC-06');
+
+it('AC-80: siswa baru pada slot yang sama bergabung ke sesi dan tidak bentrok', function () {
+    $world = $this->defenseWorld();
+    $a = $this->defenseStudent($world, 'Siswa Sesi A');
+    $b = $this->defenseStudent($world, 'Siswa Sesi B');
+
+    $this->actingAs($world['kaprog'])
+        ->withSession(['active_role' => Role::Kaprog->value])
+        ->post(route('defense.store'), m74DefensePayload($a->id, $world['examinerA']->id, '14:00', 'Ruang Sesi'))
+        ->assertRedirect();
+
+    $this->actingAs($world['kaprog'])
+        ->withSession(['active_role' => Role::Kaprog->value])
+        ->post(route('defense.session.store'), m9DefenseSessionPayload([$b->id], $world['examinerA']->id, '14:00', 'Ruang Sesi'))
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $rows = DefenseSchedule::query()->orderBy('session_order')->get();
+
+    expect($rows)->toHaveCount(2)
+        ->and($rows->pluck('session_order')->all())->toBe([0, 1]);
+})->group('AC-80');
+
+it('menolak sesi sidang yang memuat siswa di luar jurusan Kaprog', function () {
+    $world = $this->defenseWorld();
+    $mine = $this->defenseStudent($world, 'Siswa Sesi A');
+
+    $other = Major::factory()->create(['code' => 'DKV', 'name' => 'DKV']);
+    $otherClassroom = Classroom::factory()->create([
+        'academic_year_id' => $world['year']->id,
+        'major_id' => $other->id,
+    ]);
+    $foreign = $this->defenseStudent($world, 'Siswa DKV');
+    $foreign->update(['major_id' => $other->id, 'classroom_id' => $otherClassroom->id]);
+
+    $this->actingAs($world['kaprog'])
+        ->withSession(['active_role' => Role::Kaprog->value])
+        ->post(route('defense.session.store'), m9DefenseSessionPayload([$mine->id, $foreign->id], $world['examinerA']->id))
+        ->assertNotFound();
+
+    expect(DefenseSchedule::query()->count())->toBe(0);
+});
+
+it('menolak sesi sidang tanpa siswa terpilih', function () {
+    $world = $this->defenseWorld();
+
+    $this->actingAs($world['kaprog'])
+        ->withSession(['active_role' => Role::Kaprog->value])
+        ->post(route('defense.session.store'), m9DefenseSessionPayload([], $world['examinerA']->id))
+        ->assertSessionHasErrors('application_ids');
+
+    expect(DefenseSchedule::query()->count())->toBe(0);
 });

@@ -322,3 +322,42 @@ it('menolak Kaprog mengubah formulir jurusan lain', function () {
         ->put(route('assessment.forms.update', $foreign), $payload)
         ->assertNotFound();
 });
+
+it('AC-32: Kaprog hanya mengelola formulir jurusan jabatan Kaprog-nya', function () {
+    $world = m71World();
+
+    // The same user also supervises (guru) in the other major.
+    AcademicStaffAssignment::factory()->create([
+        'user_id' => $world['kaprog']->id,
+        'academic_year_id' => $world['year']->id,
+        'major_id' => $world['other']->id,
+        'classroom_id' => null,
+        'assignment_role' => 'guru',
+    ]);
+
+    AssessmentForm::factory()->create([
+        'major_id' => $world['other']->id,
+        'academic_year_id' => $world['year']->id,
+        'created_by' => $world['kaprog']->id,
+    ]);
+
+    $this->actingAs($world['kaprog'])
+        ->withSession(['active_role' => Role::Kaprog->value])
+        ->get(route('assessment.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('majors', 1)
+            ->where('majors.0.id', $world['major']->id)
+            ->has('forms', 0)
+            ->has('schemes', 0));
+
+    $payload = m71Payload($world);
+    $payload['major_id'] = $world['other']->id;
+
+    $this->actingAs($world['kaprog'])
+        ->withSession(['active_role' => Role::Kaprog->value])
+        ->post(route('assessment.forms.store'), $payload)
+        ->assertNotFound();
+
+    expect(AssessmentForm::query()->where('major_id', $world['other']->id)->count())->toBe(1);
+});

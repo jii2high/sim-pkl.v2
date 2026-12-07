@@ -73,7 +73,11 @@ export default function KaprogDefenseIndex({
                     </TabsContent>
 
                     <TabsContent value="jadwal" className="pt-4">
-                        <JadwalTab sessions={sessions} />
+                        <JadwalTab
+                            sessions={sessions}
+                            pool={pool}
+                            examiners={examiners}
+                        />
                     </TabsContent>
                 </Tabs>
             </div>

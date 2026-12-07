@@ -13,6 +13,7 @@ use App\Models\ExternalPerson;
 use App\Models\GradingScheme;
 use App\Models\Major;
 use App\Models\User;
+use Database\Seeders\Concerns\CreatesKaprogAccounts;
 use Database\Seeders\OrderedSeeder;
 use Illuminate\Support\Str;
 
@@ -23,6 +24,8 @@ use Illuminate\Support\Str;
  */
 class GradeGateSeeder extends OrderedSeeder
 {
+    use CreatesKaprogAccounts;
+
     public int $priority = 235;
 
     public function run(): void
@@ -31,11 +34,12 @@ class GradeGateSeeder extends OrderedSeeder
 
         $year = AcademicYear::query()->where('is_current', true)->first();
         $major = Major::query()->where('code', 'PPLG')->first();
-        $kaprog = User::query()->where('email', 'kaprog@smkn1kotabekasi.sch.id')->first();
 
-        if (! $year instanceof AcademicYear || ! $major instanceof Major || ! $kaprog instanceof User) {
+        if (! $year instanceof AcademicYear || ! $major instanceof Major) {
             return;
         }
+
+        $kaprog = $this->kaprogFor($major, $year);
 
         $defenseForm = AssessmentForm::query()
             ->where('major_id', $major->id)

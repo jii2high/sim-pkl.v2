@@ -45,58 +45,79 @@ final class ScheduleDefense
         return DB::transaction(function () use ($application, $data, $actor): DefenseSchedule {
             $locked = Application::query()->lockForUpdate()->findOrFail($application->id);
 
-            $this->assertSchedulable($locked, (int) $data['examiner_external_person_id']);
+            return $this->scheduleOne($locked, $data, $actor);
+        }, 3);
+    }
 
-            $startsAt = $this->normalizeTime($data['starts_at']);
-            $endsAt = Carbon::parse('2000-01-01 '.$startsAt)
-                ->addMinutes(max(5, $this->settings->int('defense_slot_minutes')))
-                ->format('H:i:s');
+    /**
+     * Schedule one already-locked application into a slot. The caller owns the
+     * transaction and the row lock, so the batch action can reuse this per
+     * student inside its own transaction.
+     *
+     * @param  array{scheduled_date: string, starts_at: string, room: string, examiner_external_person_id: int, acknowledge_conflict?: bool}  $data
+     */
+    public function scheduleOne(Application $application, array $data, User $actor, int $sessionOrder = 0): DefenseSchedule
+    {
+        $this->assertSchedulable($application, (int) $data['examiner_external_person_id']);
 
-            $this->assertNoConflict($data, $startsAt, $endsAt);
+        $startsAt = $this->normalizeTime($data['starts_at']);
+        $endsAt = $this->endsAt($startsAt);
 
-            $attemptNo = (int) DefenseSchedule::query()
-                ->where('application_id', $locked->id)
-                ->max('attempt_no') + 1;
+        $this->assertNoConflict($data, $startsAt, $endsAt);
 
-            $schedule = DefenseSchedule::query()->create([
-                'application_id' => $locked->id,
-                'examiner_external_person_id' => (int) $data['examiner_external_person_id'],
+        $attemptNo = (int) DefenseSchedule::query()
+            ->where('application_id', $application->id)
+            ->max('attempt_no') + 1;
+
+        $schedule = DefenseSchedule::query()->create([
+            'application_id' => $application->id,
+            'examiner_external_person_id' => (int) $data['examiner_external_person_id'],
+            'scheduled_date' => $data['scheduled_date'],
+            'starts_at' => $startsAt,
+            'ends_at' => $endsAt,
+            'room' => trim($data['room']),
+            'status' => DefenseStatus::Scheduled->value,
+            'attempt_no' => $attemptNo,
+            'session_order' => $sessionOrder,
+            'scheduled_by' => $actor->id,
+        ]);
+
+        $this->ensureLink($schedule, $actor);
+
+        $this->notify->dispatch(
+            'defense.scheduled',
+            $schedule,
+            ['student' => $this->recipients->student($application)],
+            [
+                'title' => 'Jadwal sidang ditetapkan',
+                'body' => 'Sidang Anda dijadwalkan pada '.$schedule->scheduled_date->format('d/m/Y').' pukul '.$startsAt.'.',
+                'url' => route('defense.index'),
+            ],
+        );
+
+        $this->audit->log(
+            action: 'defense.scheduled',
+            subjectType: DefenseSchedule::class,
+            subjectId: $schedule->id,
+            new: [
+                'application_id' => $application->id,
+                'attempt_no' => $attemptNo,
                 'scheduled_date' => $data['scheduled_date'],
                 'starts_at' => $startsAt,
-                'ends_at' => $endsAt,
-                'room' => trim($data['room']),
-                'status' => DefenseStatus::Scheduled->value,
-                'attempt_no' => $attemptNo,
-                'scheduled_by' => $actor->id,
-            ]);
+            ],
+        );
 
-            $this->ensureLink($schedule, $actor);
+        return $schedule;
+    }
 
-            $this->notify->dispatch(
-                'defense.scheduled',
-                $schedule,
-                ['student' => $this->recipients->student($locked)],
-                [
-                    'title' => 'Jadwal sidang ditetapkan',
-                    'body' => 'Sidang Anda dijadwalkan pada '.$schedule->scheduled_date->format('d/m/Y').' pukul '.$startsAt.'.',
-                    'url' => route('defense.index'),
-                ],
-            );
-
-            $this->audit->log(
-                action: 'defense.scheduled',
-                subjectType: DefenseSchedule::class,
-                subjectId: $schedule->id,
-                new: [
-                    'application_id' => $locked->id,
-                    'attempt_no' => $attemptNo,
-                    'scheduled_date' => $data['scheduled_date'],
-                    'starts_at' => $startsAt,
-                ],
-            );
-
-            return $schedule;
-        }, 3);
+    /**
+     * The slot end for a start time, from the `defense_slot_minutes` setting.
+     */
+    public function endsAt(string $startsAt): string
+    {
+        return Carbon::parse('2000-01-01 '.$startsAt)
+            ->addMinutes(max(5, $this->settings->int('defense_slot_minutes')))
+            ->format('H:i:s');
     }
 
     private function assertSchedulable(Application $application, int $examinerId): void

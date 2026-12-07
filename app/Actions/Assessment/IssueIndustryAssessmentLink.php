@@ -104,7 +104,7 @@ final class IssueIndustryAssessmentLink
     {
         if ($role === Role::Kaprog) {
             abort_unless(
-                in_array($major->id, (new VisibleTo($actor, $role))->majorIds(), true),
+                in_array($major->id, (new VisibleTo($actor, $role))->managedMajorIds(), true),
                 404,
             );
 

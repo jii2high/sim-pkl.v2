@@ -138,7 +138,7 @@ final class SaveForm
 
         abort_unless($role === Role::Kaprog, 403);
 
-        abort_unless(in_array($majorId, (new VisibleTo($actor, $role))->majorIds(), true), 404);
+        abort_unless(in_array($majorId, (new VisibleTo($actor, $role))->managedMajorIds(), true), 404);
     }
 
     private function nullable(mixed $value): ?string

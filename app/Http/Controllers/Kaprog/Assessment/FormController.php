@@ -110,7 +110,7 @@ class FormController extends Controller
         abort_unless($user !== null, 403);
 
         abort_unless(
-            in_array($form->major_id, (new VisibleTo($user, Role::Kaprog))->majorIds(), true),
+            in_array($form->major_id, (new VisibleTo($user, Role::Kaprog))->managedMajorIds(), true),
             404,
         );
     }
@@ -124,7 +124,7 @@ class FormController extends Controller
         $user = $request->user();
 
         return Major::query()
-            ->whereIn('id', (new VisibleTo($user, Role::Kaprog))->majorIds())
+            ->whereIn('id', (new VisibleTo($user, Role::Kaprog))->managedMajorIds())
             ->orderBy('name')
             ->get(['id', 'code', 'name']);
     }

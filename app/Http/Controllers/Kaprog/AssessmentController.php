@@ -30,7 +30,7 @@ class AssessmentController extends Controller
 
         /** @var User $user */
         $user = $request->user();
-        $majorIds = (new VisibleTo($user, $role))->majorIds();
+        $majorIds = (new VisibleTo($user, $role))->managedMajorIds();
 
         $forms = AssessmentForm::query()
             ->whereIn('major_id', $majorIds)

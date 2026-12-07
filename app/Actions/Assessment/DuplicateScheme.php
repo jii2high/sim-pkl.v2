@@ -72,7 +72,7 @@ final class DuplicateScheme
 
         abort_unless($role === Role::Kaprog, 403);
 
-        if (! in_array($majorId, (new VisibleTo($actor, $role))->majorIds(), true)) {
+        if (! in_array($majorId, (new VisibleTo($actor, $role))->managedMajorIds(), true)) {
             throw ValidationException::withMessages([
                 'major_id' => 'Jurusan tujuan berada di luar cakupan Anda.',
             ]);

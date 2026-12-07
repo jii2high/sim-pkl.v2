@@ -4,7 +4,6 @@ namespace Database\Seeders\Dev;
 
 use App\Enums\DefenseStatus;
 use App\Enums\Role;
-use App\Models\AcademicStaffAssignment;
 use App\Models\AcademicYear;
 use App\Models\Application;
 use App\Models\AssessmentForm;
@@ -20,6 +19,7 @@ use App\Models\Student;
 use App\Models\StudentEnrollment;
 use App\Models\SupervisorAssignment;
 use App\Models\User;
+use Database\Seeders\Concerns\CreatesKaprogAccounts;
 use Database\Seeders\OrderedSeeder;
 use Illuminate\Support\Str;
 
@@ -30,6 +30,8 @@ use Illuminate\Support\Str;
  */
 class DefenseGateSeeder extends OrderedSeeder
 {
+    use CreatesKaprogAccounts;
+
     public int $priority = 234;
 
     public function run(): void
@@ -41,7 +43,7 @@ class DefenseGateSeeder extends OrderedSeeder
             return;
         }
 
-        $kaprog = $this->user('kaprog@smkn1kotabekasi.sch.id', 'Kaprog Sidang Gate', Role::Kaprog, $year, $major);
+        $kaprog = $this->kaprogFor($major, $year);
         $examinerA = $this->examiner('penguji.a@sidang-gate.test', 'Penguji A');
         $examinerB = $this->examiner('penguji.b@sidang-gate.test', 'Penguji B');
 
@@ -123,31 +125,6 @@ class DefenseGateSeeder extends OrderedSeeder
                 ],
             );
         }
-    }
-
-    private function user(string $email, string $name, Role $role, AcademicYear $year, Major $major): User
-    {
-        $user = User::query()->updateOrCreate(
-            ['email' => $email],
-            ['name' => $name, 'password' => 'password', 'email_verified_at' => now()],
-        );
-
-        if (! $user->hasRole($role->value)) {
-            $user->assignRole($role->value);
-        }
-
-        AcademicStaffAssignment::query()->firstOrCreate(
-            [
-                'user_id' => $user->id,
-                'academic_year_id' => $year->id,
-                'major_id' => $major->id,
-                'classroom_id' => null,
-                'assignment_role' => $role === Role::Kaprog ? 'kaprog' : 'guru',
-            ],
-            ['starts_at' => now()],
-        );
-
-        return $user;
     }
 
     private function examiner(string $email, string $name): ExternalPerson

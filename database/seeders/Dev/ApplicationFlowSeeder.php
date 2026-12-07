@@ -15,6 +15,7 @@ use App\Models\Major;
 use App\Models\Student;
 use App\Models\StudentEnrollment;
 use App\Models\User;
+use Database\Seeders\Concerns\CreatesKaprogAccounts;
 use Database\Seeders\OrderedSeeder;
 
 /**
@@ -24,6 +25,8 @@ use Database\Seeders\OrderedSeeder;
  */
 class ApplicationFlowSeeder extends OrderedSeeder
 {
+    use CreatesKaprogAccounts;
+
     public int $priority = 200;
 
     public function run(): void
@@ -55,11 +58,7 @@ class ApplicationFlowSeeder extends OrderedSeeder
             ['grade_level' => 12, 'is_active' => true],
         );
 
-        $kaprog = $this->staff('Kaprog TKJ', 'kaprog', Role::Kaprog, $year, [
-            'major_id' => $major->id,
-            'classroom_id' => null,
-            'assignment_role' => 'kaprog',
-        ]);
+        $kaprog = $this->kaprogFor($major, $year);
 
         $this->staff('Wali Kelas XII TKJ 1', 'walas', Role::WaliKelas, $year, [
             'major_id' => null,

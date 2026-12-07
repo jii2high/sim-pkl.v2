@@ -99,7 +99,7 @@ final class SaveScheme
         abort_unless($role === Role::Kaprog, 403);
 
         abort_unless(
-            in_array($majorId, (new VisibleTo($actor, $role))->majorIds(), true),
+            in_array($majorId, (new VisibleTo($actor, $role))->managedMajorIds(), true),
             404,
         );
     }

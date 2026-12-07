@@ -465,6 +465,8 @@ Route::middleware(['auth', 'active_role'])->group(function (): void {
 Route::middleware(['auth', 'active_role', 'can:defense.schedule'])->group(function (): void {
     Route::post('sidang', [KaprogDefenseScheduleController::class, 'store'])
         ->name('defense.store');
+    Route::post('sidang/sesi', [KaprogDefenseSessionController::class, 'store'])
+        ->name('defense.session.store');
     Route::get('sidang/sesi/{schedule}', [KaprogDefenseSessionController::class, 'show'])
         ->name('defense.session.show');
     Route::patch('sidang/sesi/{schedule}/urutan', [KaprogDefenseSessionController::class, 'reorder'])

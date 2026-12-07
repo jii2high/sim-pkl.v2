@@ -442,7 +442,7 @@ Kemampuan yang **tidak** ada di peta permission (mis. `view` pada sebuah Policy)
 
 3. Mengganti peran menghapus data peran sebelumnya dari state klien: setelah ganti, halaman dimuat ulang penuh (bukan navigasi Inertia parsial) dan cache permission sisi klien dibuang (AC-11).
 
-**Cakupan data** (kelas, jurusan, kepemilikan) ditegakkan di **Policy** dan **query scope** `visibleTo(User $user, Role $activeRole)`, bukan di permission. Sumber cakupan: `academic_staff_assignments` (Walas per kelas; Kaprog dan guru per jurusan), `supervisor_assignments`, dan kepemilikan siswa. Setiap daftar, termasuk hasil cari, wajib melewati scope; tes fitur per endpoint daftar (AC-41, AC-59) memastikan data di luar cakupan tidak muncul.
+**Cakupan data** (kelas, jurusan, kepemilikan) ditegakkan di **Policy** dan **query scope** `visibleTo(User $user, Role $activeRole)`, bukan di permission. Sumber cakupan: `academic_staff_assignments` (Walas per kelas; Kaprog dan guru per jurusan), `supervisor_assignments`, dan kepemilikan siswa. Setiap daftar, termasuk hasil cari, wajib melewati scope; tes fitur per endpoint daftar (AC-41, AC-59) memastikan data di luar cakupan tidak muncul. Pengelolaan **Formulir dan Skema Penilaian** memakai cakupan yang lebih sempit, `managedMajorIds()`: hanya jurusan tempat pengguna ber-assignment `kaprog`, sehingga jurusan yang hanya ia bimbing sebagai guru tidak dapat dibuat, diubah, atau diduplikasi (AC-32).
 
 **Sinkronisasi penugasan dan peran.** Menetapkan Walas, Kaprog, atau guru lewat Master Data juga memberi atau mencabut peran Spatie dalam satu transaksi (Action `AssignStaff`, permission `staff.assign`, masuk audit). Pengganti sementara dilakukan Hubin dengan mengubah penugasan lewat Action yang sama (PRD BR-81); tidak ada mekanisme delegasi terpisah. Nilai `assignment_role` (`walas`, `kaprog`, `guru`) dipetakan ke peran Spatie `wali_kelas`, `kaprog`, `guru_pembimbing`.
 
@@ -571,7 +571,7 @@ Efek samping (notifikasi, email, job) selalu dikirim `afterCommit`, sehingga tid
 
 ### 9.5 Peringatan bentrok jadwal sidang (BR-77, AC-80)
 
-Menyimpan atau menggeser satu jadwal menjalankan query bentrok (penguji yang sama atau ruang yang sama dengan waktu beririsan, indeks §6.3), mengabaikan jadwal itu sendiri. Bila ada, respons membawa daftar bentrok dan Action hanya melanjutkan bila request membawa `acknowledge_conflict = true`. Ini peringatan, bukan penghalang, sehingga tidak perlu lock lintas jadwal.
+Menyimpan atau menggeser satu jadwal menjalankan query bentrok (penguji yang sama atau ruang yang sama dengan waktu beririsan, indeks §6.3), mengabaikan jadwal itu sendiri. Bila ada, respons membawa daftar bentrok dan Action hanya melanjutkan bila request membawa `acknowledge_conflict = true`. Ini peringatan, bukan penghalang, sehingga tidak perlu lock lintas jadwal. Siswa pada **sesi yang sama** (tanggal, jam, ruang, dan penguji identik) adalah rekan satu panel, bukan bentrok, jadi dikecualikan dari query. Kaprog menetapkan beberapa siswa ke satu sesi sekaligus lewat tab Jadwal (`ScheduleDefenseSession`, satu transaksi, `session_order` melanjutkan urutan sesi yang ada).
 
 ### 9.6 Perhitungan nilai (BR-45, AC-39)
 
